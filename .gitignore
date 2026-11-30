@@ -1,6 +1,6 @@
 # Yig'ilgan fayllar
 dist/
-tests/bin/
+**/tests/bin/
 *.exe
 *.pdb
 
