@@ -145,10 +145,6 @@ namespace NamozMonitor
             { "TrayLeft", new[] { "{0} qoldi", "{0} қолди", "осталось {0}" } },
 
             // Notifications
-            { "BlockedApp", new[] { "Windows sozlamalarida Namoz Monitor bildirishnomalari o'chirilgan.", "Windows созламаларида Namoz Monitor билдиришномалари ўчирилган.", "Уведомления Namoz Monitor отключены в параметрах Windows." } },
-            { "BlockedUser", new[] { "Windows sozlamalarida barcha bildirishnomalar o'chirilgan.", "Windows созламаларида барча билдиришномалар ўчирилган.", "В параметрах Windows отключены все уведомления." } },
-            { "BlockedPolicy", new[] { "Bildirishnomalar tashkilot siyosati bilan o'chirilgan.", "Билдиришномалар ташкилот сиёсати билан ўчирилган.", "Уведомления отключены политикой организации." } },
-            { "EnableHint", new[] { "Yoqish: Parametrlar → Tizim → Bildirishnomalar.", "Ёқиш: Параметрлар → Тизим → Билдиришномалар.", "Включить: Параметры → Система → Уведомления." } },
             { "ReminderTitle", new[] { "{0} namoziga {1} daqiqa qoldi", "{0} намозига {1} дақиқа қолди", "{0}: намаз через {1} мин." } },
             { "ReminderBody", new[] { "Vaqti: {0}", "Вақти: {0}", "Время: {0}" } },
             { "PrayerTitle", new[] { "{0} vaqti kirdi", "{0} вақти кирди", "{0}: время намаза наступило" } },
@@ -158,7 +154,7 @@ namespace NamozMonitor
             { "HintBody", new[] { "Ochish uchun vidjet yoki tray belgisini bosing.", "Очиш учун виджет ёки трей белгисини босинг.", "Чтобы открыть, нажмите на виджет или значок в трее." } },
             { "HighLoad", new[] { "Tizim yuklamasi yuqori", "Тизим юкламаси юқори", "Высокая нагрузка на систему" } },
             { "NoAzanTitle", new[] { "Azon fayli tanlanmagan", "Азон файли танланмаган", "Файл азана не выбран" } },
-            { "NoAzanBody", new[] { "Sozlamalarda mp3 yoki wav faylni tanlang.", "Созламаларда mp3 ёки wav файлни танланг.", "Выберите mp3 или wav файл в настройках." } }
+            { "NoAzanBody", new[] { "Hozir bildirishnoma ohangi chalinyapti. Azon eshitish uchun «Tanlash» tugmasi bilan mp3 yoki wav faylni tanlang.", "Ҳозир билдиришнома оҳанги чалиняпти. Азон эшитиш учун «Танлаш» тугмаси билан mp3 ёки wav файлни танланг.", "Сейчас играет сигнал уведомления. Чтобы слышать азан, выберите mp3 или wav файл кнопкой «Выбрать»." } }
         };
     }
 }

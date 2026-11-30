@@ -10,7 +10,10 @@ using Windows.UI.Notifications;
 
 namespace NamozMonitor
 {
-    /// <summary>Windows 11 toast notifications. Falls back to a tray balloon if they fail.</summary>
+    /// <summary>
+    /// Shows a notification as the app's own banner and also files a Windows toast, without a
+    /// second banner, in the notification center.
+    /// </summary>
     public sealed class Notifier
     {
         const string AppId = "NamozMonitor.App";
@@ -20,14 +23,12 @@ namespace NamozMonitor
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
 
-        readonly System.Windows.Forms.NotifyIcon tray;
         readonly Action open;
         readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
         readonly Queue<ToastNotification> shown = new Queue<ToastNotification>();
 
-        public Notifier(System.Windows.Forms.NotifyIcon tray, Action open)
+        public Notifier(Action open)
         {
-            this.tray = tray;
             this.open = open;
         }
 
@@ -54,41 +55,21 @@ namespace NamozMonitor
             return file;
         }
 
-        /// <summary>The reason Windows will not show the notification; null if it will.</summary>
-        public string BlockedReason()
-        {
-            try
-            {
-                switch (ToastNotificationManager.CreateToastNotifier(AppId).Setting)
-                {
-                    case NotificationSetting.DisabledForApplication:
-                        return L.T("BlockedApp");
-                    case NotificationSetting.DisabledForUser:
-                        return L.T("BlockedUser");
-                    case NotificationSetting.DisabledByGroupPolicy:
-                        return L.T("BlockedPolicy");
-                    default:
-                        return null;
-                }
-            }
-            catch (Exception ex)
-            {
-                // If the state cannot be read, it is not treated as blocked
-                ErrorLog.Write(ex);
-                return null;
-            }
-        }
-
+        /// <param name="stay">The banner stays on screen until the user closes it.</param>
         /// <param name="tag">A new notification with the same tag replaces the old one.</param>
         /// <param name="expires">After this time the notification is removed from the notification center.</param>
         public void Show(string title, string body, bool sound,
-                         bool longer = false, string tag = null, DateTime? expires = null)
+                         bool stay = false, string tag = null, DateTime? expires = null)
         {
+            // Played here, so it is heard even if Windows does not show the banner
+            if (sound) Chime.Play();
+            PopupWindow.Display(title, body, stay, tag, expires, open);
             try
             {
                 var doc = new XmlDocument();
-                doc.LoadXml(BuildXml(title, body, sound, longer));
+                doc.LoadXml(BuildXml(title, body));
                 var toast = new ToastNotification(doc);
+                toast.SuppressPopup = true;
                 if (tag != null) toast.Tag = tag;
                 if (expires != null) toast.ExpirationTime = new DateTimeOffset(expires.Value);
                 // WinRT events arrive on another thread
@@ -96,7 +77,7 @@ namespace NamozMonitor
                 toast.Failed += (s, e) =>
                 {
                     var error = e.ErrorCode;
-                    dispatcher.BeginInvoke(new Action(() => { ErrorLog.Write(error); Balloon(title, body); }));
+                    dispatcher.BeginInvoke(new Action(() => ErrorLog.Write(error)));
                 };
                 shown.Enqueue(toast);
                 if (shown.Count > KeptToasts) shown.Dequeue();
@@ -104,23 +85,17 @@ namespace NamozMonitor
             }
             catch (Exception ex)
             {
+                // The banner is already on screen; only the notification center entry is lost
                 ErrorLog.Write(ex);
-                Balloon(title, body);
             }
         }
 
-        void Balloon(string title, string body)
+        public static string BuildXml(string title, string body)
         {
-            tray.ShowBalloonTip(10000, title, body, System.Windows.Forms.ToolTipIcon.Info);
-        }
-
-        public static string BuildXml(string title, string body, bool sound, bool longer)
-        {
-            return (longer ? "<toast duration='long'>" : "<toast>") +
-                   "<visual><binding template='ToastGeneric'><text>" + SecurityElement.Escape(title) +
+            // The toast is silent: the sound comes from Chime
+            return "<toast><visual><binding template='ToastGeneric'><text>" + SecurityElement.Escape(title) +
                    "</text><text>" + SecurityElement.Escape(body) + "</text></binding></visual>" +
-                   (sound ? "<audio src='ms-winsoundevent:Notification.Reminder'/>" : "<audio silent='true'/>") +
-                   "</toast>";
+                   "<audio silent='true'/></toast>";
         }
     }
 }

@@ -61,7 +61,10 @@ A lightweight Windows 11 app with prayer times, a taskbar widget and system moni
 
 - Light and dark mode and the system accent color. Windows build 22621 or newer also gets
   the Mica backdrop.
-- Windows toast notifications. If sending one raises an error, the app shows a tray balloon instead.
+- Notifications appear as the app's own banner in the bottom-right corner, with the full text, and
+  are also kept in the Windows notification center. Prayer notifications and reminders stay on
+  screen until you close them or they become outdated; other banners close after 10 seconds.
+- Notifications with sound play the app's own bell chime instead of a Windows system sound.
 
 ## Requirements
 
@@ -228,7 +231,7 @@ auto-start path.
 | Problem | What to check |
 |---|---|
 | `build.ps1` fails | Quit the running app first (**Chiqish**), because an open executable can't be overwritten. Otherwise, check the compiler output |
-| No notifications | Click **Sinov bildirishnomasini yuborish** (Send test notification) in settings. Check your Windows notification and Do Not Disturb settings |
+| No notifications | Click **Sinov bildirishnomasini yuborish** (Send test notification) in settings. Check that prayer notifications are turned on there, and check `error.log` |
 | The azan doesn't play | Make sure a file is selected and still exists, then click **Eshitib ko'rish** (Preview) |
 | The widget is missing | Make sure it's enabled in settings. It stays hidden in full-screen mode or while the taskbar is hidden, and when app buttons leave no room for it. Try resetting its position |
 | Times are off by hours | Check the Windows time zone |
@@ -305,7 +308,7 @@ flowchart TD
 | `ResourceWatcher.cs` | High-load alerts |
 | `Settings.cs` | Settings and auto-start |
 | `TrafficLog.cs`, `SafeFile.cs`, `ErrorLog.cs` | Traffic history, safe file writes and error logging |
-| `AzanPlayer.cs`, `Notifier.cs` | Azan playback and notifications |
+| `AzanPlayer.cs`, `Notifier.cs`, `PopupWindow.cs`, `Chime.cs` | Azan playback, notifications, the banner and the notification sound |
 | `MainView.cs`, `MainWindow.xaml`, `Controls.cs`, `Theme.cs` | Main window, graphs and appearance |
 | `TaskbarWidget.cs`, `TrayIcon.cs` | Taskbar widget and tray icon |
 | `TaskbarSpace.cs` | Free space between the app buttons and the tray |

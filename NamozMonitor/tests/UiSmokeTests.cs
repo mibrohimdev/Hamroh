@@ -74,9 +74,19 @@ namespace NamozMonitor.Tests
                     widget.SetValues("1 KB/s", "1 KB/s", 50, 60, "Asr 15:14", "0:10");
                     widget.UpdateLayout();
                     Pump();
+
+                    // A banner with the same tag replaces the old one, and only a few stay open
+                    PopupWindow.Display("a", "b", true, "namoz", null, null);
+                    var banner = PopupWindow.Display("Asr", "Toshkent · 15:14", true, "namoz", null, null);
+                    Pump();
+                    Assert.Equal(1, PopupWindow.OpenCount);
+                    Assert.True(banner.ActualHeight > 0, "xabar oynasi chizilmadi");
+                    for (int i = 0; i < 5; i++) PopupWindow.Display("a", "b", false, null, null, null);
+                    Assert.Equal(3, PopupWindow.OpenCount);
                 }
                 finally
                 {
+                    PopupWindow.CloseAll();
                     if (widget != null) widget.Close();
                     window.Close();
                     Dispatcher.CurrentDispatcher.UnhandledException -= handler;

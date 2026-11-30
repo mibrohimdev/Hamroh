@@ -46,7 +46,7 @@ namespace NamozMonitor
             view.SettingsChanged += () => { scheduler.Invalidate(); ApplyWidget(); Tick(false); };
             view.TestNotification += TestNotification;
             view.AzanTestRequested += TestAzan;
-            view.AzanStopRequested += azan.Stop;
+            view.AzanStopRequested += StopAudio;
 
             tray = new TrayIcon(ShowWindow, ToggleWidget, azan.Stop, Exit);
             view.LanguageChanged += () =>
@@ -54,7 +54,7 @@ namespace NamozMonitor
                 tray.ApplyLanguage();
                 if (widget != null) widget.ContextMenu = WidgetMenu();
             };
-            notifier = new Notifier(tray.Icon, ShowWindow);
+            notifier = new Notifier(ShowWindow);
             azan.StateChanged += () => tray.AzanPlaying = azan.IsPlaying;
             azan.Failed += message => notifier.Show(L.T("AzanFailed"), message, true);
 
@@ -230,19 +230,24 @@ namespace NamozMonitor
 
         void TestNotification()
         {
-            string blocked = notifier.BlockedReason();
-            if (blocked == null)
-                notifier.Show("Namoz Monitor", L.T("TestBody"), settings.Sound);
-            else
-                MessageBox.Show(view.Window, blocked + "\n" + L.T("EnableHint"),
-                    "Namoz Monitor", MessageBoxButton.OK, MessageBoxImage.Warning);
+            notifier.Show("Namoz Monitor", L.T("TestBody"), settings.Sound);
         }
 
         void TestAzan()
         {
             string file = !string.IsNullOrEmpty(settings.AzanFile) ? settings.AzanFile : settings.FajrAzanFile;
-            if (!azan.Play(file))
-                notifier.Show(L.T("NoAzanTitle"), L.T("NoAzanBody"), false);
+            if (azan.Play(file)) return;
+            // Without a file, preview what will be heard instead. The answer to a button press
+            // is shown in a dialog, because a toast banner can go unnoticed
+            Chime.Play();
+            MessageBox.Show(view.Window, L.T("NoAzanTitle") + "\n\n" + L.T("NoAzanBody"),
+                "Namoz Monitor", MessageBoxButton.OK, MessageBoxImage.None);
+        }
+
+        void StopAudio()
+        {
+            azan.Stop();
+            Chime.Stop();
         }
 
         void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
@@ -262,6 +267,7 @@ namespace NamozMonitor
             SystemEvents.TimeChanged -= OnTimeChanged;
             traffic.Save();
             azan.Stop();
+            PopupWindow.CloseAll();
             if (widget != null) widget.Close();
             tray.Dispose();
             stats.Dispose();
