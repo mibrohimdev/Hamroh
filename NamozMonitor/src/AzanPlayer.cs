@@ -8,6 +8,17 @@ namespace NamozMonitor
     public sealed class AzanPlayer
     {
         MediaPlayer player;
+        double volume = 0.5;
+
+        /// <summary>Volume in percent (0-100). Also applies to the azan that is already playing.</summary>
+        public int Volume
+        {
+            set
+            {
+                volume = Math.Max(0, Math.Min(100, value)) / 100.0;
+                if (player != null) player.Volume = volume;
+            }
+        }
 
         public bool IsPlaying { get { return player != null; } }
         public event Action StateChanged;
@@ -30,7 +41,7 @@ namespace NamozMonitor
         {
             Stop();
             if (string.IsNullOrEmpty(file) || !File.Exists(file)) return false;
-            var created = new MediaPlayer();
+            var created = new MediaPlayer { Volume = volume };
             created.MediaEnded += delegate { if (player == created) Stop(); };
             created.MediaFailed += (s, e) =>
             {
