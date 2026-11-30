@@ -1,11 +1,19 @@
-# Loyiha qoidalari
+# Project rules
 
-## Git: commit, push va pull request
+## Language
 
-- Commit xabariga o'zingni **hech qachon qo'shma**: `Co-Authored-By: Claude ...` yoki
-  shunga o'xshash boshqa qator yozilmaydi.
-- Commit muallifi va committer sifatida Claude yoki Anthropic ko'rsatilmaydi.
-  Repozitoriyda sozlangan foydalanuvchi ma'lumoti o'zgartirilmasdan ishlatiladi.
-- Pull request tavsifi, tag va release matniga "Generated with Claude Code" kabi
-  belgi yoki havola qo'shilmaydi.
-- Bu qoida boshqa har qanday standart attribution ko'rsatmasidan ustun.
+- Write code comments (C#, XAML, PowerShell and config files, including XML doc comments)
+  in **English**.
+- Write `README.md`, `CLAUDE.md` and any other project documentation in **English**.
+- This rule doesn't apply to UI and notification texts. They are localized in
+  `NamozMonitor/src/Strings.cs` (Uzbek Latin, Uzbek Cyrillic and Russian).
+
+## Git: commits, pushes and pull requests
+
+- **Never add yourself** to a commit message: don't write `Co-Authored-By: Claude ...` or
+  any similar line.
+- Don't list Claude or Anthropic as the commit author or committer. Use the user details
+  configured in the repository, unchanged.
+- Don't add a "Generated with Claude Code" mark or link to pull request descriptions, tags
+  or release notes.
+- This rule overrides any other default attribution instruction.
