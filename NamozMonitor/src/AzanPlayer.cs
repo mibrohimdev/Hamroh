@@ -1,0 +1,62 @@
+using System;
+using System.IO;
+using System.Windows.Media;
+
+namespace NamozMonitor
+{
+    /// <summary>Foydalanuvchi tanlagan audio faylni chaladi (mp3, wav, m4a, wma).</summary>
+    public sealed class AzanPlayer
+    {
+        MediaPlayer player;
+
+        public bool IsPlaying { get { return player != null; } }
+        public event Action StateChanged;
+        public event Action<string> Failed;
+
+        /// <summary>Joriy vaqt uchun chalinadigan fayl; chalinmasa null.</summary>
+        public static string FileFor(Settings settings, int prayer)
+        {
+            if (!settings.Azan || prayer == PrayerCalculator.Sunrise) return null;
+            string file = settings.AzanFile;
+            if (prayer == 0)
+            {
+                if (settings.FajrSilent) return null;
+                if (!string.IsNullOrEmpty(settings.FajrAzanFile)) file = settings.FajrAzanFile;
+            }
+            return !string.IsNullOrEmpty(file) && File.Exists(file) ? file : null;
+        }
+
+        public bool Play(string file)
+        {
+            Stop();
+            if (string.IsNullOrEmpty(file) || !File.Exists(file)) return false;
+            var created = new MediaPlayer();
+            created.MediaEnded += delegate { if (player == created) Stop(); };
+            created.MediaFailed += (s, e) =>
+            {
+                if (player != created) return;
+                Stop();
+                if (Failed != null) Failed(e.ErrorException.Message);
+            };
+            player = created;
+            created.Open(new Uri(Path.GetFullPath(file)));
+            created.Play();
+            Notify();
+            return true;
+        }
+
+        public void Stop()
+        {
+            if (player == null) return;
+            player.Stop();
+            player.Close();
+            player = null;
+            Notify();
+        }
+
+        void Notify()
+        {
+            if (StateChanged != null) StateChanged();
+        }
+    }
+}

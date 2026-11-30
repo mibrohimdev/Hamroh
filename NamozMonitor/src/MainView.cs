@@ -1,0 +1,428 @@
+using System;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+
+namespace NamozMonitor
+{
+    /// <summary>Asosiy oyna. Yopilganda tray'ga yashirinadi; yashirin holatda chizilmaydi.</summary>
+    public sealed class MainView
+    {
+        public readonly Window Window;
+        readonly Settings settings;
+        readonly History cpuHistory = new History(), ramHistory = new History();
+        readonly History downHistory = new History(), upHistory = new History();
+        readonly Border[] tiles = new Border[6];
+        readonly TextBlock[] tileTimes = new TextBlock[6];
+        Ring heroRing, cpuRing, ramRing;
+        AreaGraph homeGraph, cpuGraph, ramGraph, netGraph;
+        int heroTheme = int.MinValue;
+        bool loading = true;
+
+        public event Action SettingsChanged;
+        public event Action TestNotification;
+        public event Action ExitRequested;
+        public event Action PageChanged;
+        public event Action AzanTestRequested;
+        public event Action AzanStopRequested;
+
+        const int ProcessRows = 12;
+        readonly TrafficLog traffic;
+        readonly ProcessMonitor processes = new ProcessMonitor();
+        readonly TextBlock[][] processCells = new TextBlock[ProcessRows][];
+        readonly System.Diagnostics.Stopwatch processAge = new System.Diagnostics.Stopwatch();
+
+        // Vaqtga mos gradient: oraliq, bomdod, (quyosh), peshin, asr, shom, xufton
+        static readonly string[][] HeroColors =
+        {
+            new[] { "#1D6FB8", "#3FA7C9" },
+            new[] { "#2B3A72", "#7A5C99" },
+            new[] { "#1D6FB8", "#3FA7C9" },
+            new[] { "#0B6B57", "#2E9E7B" },
+            new[] { "#9A5B13", "#C98A2B" },
+            new[] { "#8E3B46", "#C4663F" },
+            new[] { "#141E3C", "#33477A" }
+        };
+
+        T Find<T>(string name) where T : class { return (T)Window.FindName(name); }
+        TextBlock Text(string name) { return Find<TextBlock>(name); }
+
+        public MainView(Settings settings, TrafficLog traffic)
+        {
+            this.settings = settings;
+            this.traffic = traffic;
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("MainWindow.xaml"))
+                Window = (Window)XamlReader.Load(s);
+
+            System.Windows.Documents.Typography.SetNumeralAlignment(Window, FontNumeralAlignment.Tabular);
+            BuildVisuals();
+            BuildPrayerTiles();
+            BuildNavigation();
+            BuildSettings();
+            BuildAzan();
+            BuildProcessList();
+            Theme.Apply(Window);
+            Window.SourceInitialized += delegate { Theme.Apply(Window); };
+            loading = false;
+        }
+
+        void BuildVisuals()
+        {
+            heroRing = new Ring { Thickness = 8 };
+            heroRing.SetValue(Ring.StrokeProperty, Brushes.White);
+            heroRing.SetValue(Ring.TrackProperty, new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)));
+            Find<Border>("HeroRing").Child = heroRing;
+            cpuRing = SmallRing("CpuRing", "Accent");
+            ramRing = SmallRing("RamRing", "Second");
+
+            homeGraph = new AreaGraph(downHistory, upHistory);
+            netGraph = new AreaGraph(downHistory, upHistory);
+            cpuGraph = new AreaGraph(cpuHistory, null) { FixedMax = 100 };
+            ramGraph = new AreaGraph(ramHistory, null) { FixedMax = 100 };
+            ramGraph.SetResourceReference(AreaGraph.StrokeProperty, "Second");
+            Find<Border>("HomeGraph").Child = homeGraph;
+            Find<Border>("NetGraph").Child = netGraph;
+            Find<Border>("CpuGraph").Child = cpuGraph;
+            Find<Border>("RamGraph").Child = ramGraph;
+        }
+
+        Ring SmallRing(string host, string brush)
+        {
+            var ring = new Ring();
+            ring.SetResourceReference(Ring.StrokeProperty, brush);
+            ring.SetResourceReference(Ring.TrackProperty, "Track");
+            Find<Border>(host).Child = ring;
+            return ring;
+        }
+
+        void BuildPrayerTiles()
+        {
+            var list = Find<System.Windows.Controls.Primitives.UniformGrid>("PrayerList");
+            for (int i = 0; i < 6; i++)
+            {
+                var name = new TextBlock { Text = PrayerCalculator.Names[i], FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center };
+                name.SetResourceReference(TextBlock.ForegroundProperty, "SubText");
+                var time = new TextBlock
+                {
+                    FontSize = 19,
+                    FontWeight = FontWeights.SemiBold,
+                    Margin = new Thickness(0, 3, 0, 0),
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+                var stack = new StackPanel();
+                stack.Children.Add(name);
+                stack.Children.Add(time);
+                if (i == PrayerCalculator.Sunrise) stack.Opacity = 0.65;
+                tiles[i] = new Border
+                {
+                    Child = stack,
+                    CornerRadius = new CornerRadius(10),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(2, 10, 2, 10),
+                    Margin = new Thickness(3, 0, 3, 0)
+                };
+                Highlight(i, false);
+                tileTimes[i] = time;
+                list.Children.Add(tiles[i]);
+            }
+        }
+
+        void Highlight(int index, bool active)
+        {
+            tiles[index].SetResourceReference(Border.BackgroundProperty, active ? "AccentSoft" : "Card");
+            tiles[index].SetResourceReference(Border.BorderBrushProperty, active ? "Accent" : "CardBorder");
+        }
+
+        void BuildNavigation()
+        {
+            string[] buttons = { "NavHome", "NavSystem", "NavSettings" };
+            string[] pages = { "HomePage", "SystemPage", "SettingsPage" };
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                int selected = i;
+                Find<RadioButton>(buttons[i]).Checked += delegate
+                {
+                    for (int p = 0; p < pages.Length; p++)
+                        Find<FrameworkElement>(pages[p]).Visibility = p == selected ? Visibility.Visible : Visibility.Collapsed;
+                    if (PageChanged != null) PageChanged();
+                };
+            }
+        }
+
+        void BuildSettings()
+        {
+            var city = Find<ComboBox>("CityBox");
+            foreach (var c in City.All) city.Items.Add(c.Name);
+            city.SelectedItem = City.Find(settings.City).Name;
+            city.SelectionChanged += delegate { settings.City = (string)city.SelectedItem; Changed(); };
+
+            int[] minutes = { 0, 5, 10, 15, 20, 30 };
+            var remind = Find<ComboBox>("RemindBox");
+            foreach (int m in minutes) remind.Items.Add(m == 0 ? "Kerak emas" : m + " daqiqa");
+            remind.SelectedIndex = Math.Max(0, Array.IndexOf(minutes, settings.RemindBefore));
+            remind.SelectionChanged += delegate { settings.RemindBefore = minutes[remind.SelectedIndex]; Changed(); };
+
+            Bind("NotifyCheck", settings.Notifications, v => settings.Notifications = v);
+            Bind("SoundCheck", settings.Sound, v => settings.Sound = v);
+            Bind("ResourceCheck", settings.ResourceAlerts, v => settings.ResourceAlerts = v);
+            Bind("WidgetCheck", settings.Widget, v => { settings.Widget = v; if (v) settings.WidgetOffset = 0; });
+            Bind("BitsCheck", settings.Bits, v => settings.Bits = v);
+            Bind("AutoStartCheck", AutoStart.Enabled, v => AutoStart.Enabled = v);
+
+            var offsets = Find<StackPanel>("OffsetList");
+            for (int i = 0; i < 6; i++) offsets.Children.Add(OffsetRow(i));
+
+            Find<Button>("TestButton").Click += delegate { if (TestNotification != null) TestNotification(); };
+            Find<Button>("ExitButton").Click += delegate { if (ExitRequested != null) ExitRequested(); };
+        }
+
+        void BuildAzan()
+        {
+            Bind("AzanCheck", settings.Azan, v => { settings.Azan = v; if (!v) Raise(AzanStopRequested); });
+            Bind("FajrSilentCheck", settings.FajrSilent, v => settings.FajrSilent = v);
+            BindFile("Azan", "Tanlanmagan — oddiy bildirishnoma", () => settings.AzanFile, v => settings.AzanFile = v);
+            BindFile("Fajr", "Tanlanmagan — umumiy azon chalinadi", () => settings.FajrAzanFile, v => settings.FajrAzanFile = v);
+            Find<Button>("AzanTest").Click += delegate { Raise(AzanTestRequested); };
+            Find<Button>("AzanStop").Click += delegate { Raise(AzanStopRequested); };
+        }
+
+        static void Raise(Action handler)
+        {
+            if (handler != null) handler();
+        }
+
+        void BindFile(string prefix, string empty, Func<string> get, Action<string> set)
+        {
+            var label = Text(prefix + "Name");
+            Action refresh = () =>
+            {
+                string file = get();
+                if (string.IsNullOrEmpty(file)) label.Text = empty;
+                else label.Text = System.IO.File.Exists(file) ? System.IO.Path.GetFileName(file) : "Fayl topilmadi — qayta tanlang";
+                label.ToolTip = string.IsNullOrEmpty(file) ? null : file;
+            };
+            refresh();
+            Find<Button>(prefix + "Pick").Click += delegate
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog
+                {
+                    Title = "Azon faylini tanlang",
+                    Filter = "Audio fayllar|*.mp3;*.wav;*.m4a;*.wma"
+                };
+                if (dialog.ShowDialog(Window) != true) return;
+                set(dialog.FileName);
+                refresh();
+                Changed();
+            };
+            Find<Button>(prefix + "Clear").Click += delegate
+            {
+                set("");
+                refresh();
+                Changed();
+            };
+        }
+
+        void BuildProcessList()
+        {
+            var sort = Find<ComboBox>("SortBox");
+            sort.Items.Add("RAM bo'yicha");
+            sort.Items.Add("CPU bo'yicha");
+            sort.SelectedIndex = 0;
+            sort.SelectionChanged += delegate
+            {
+                processAge.Reset();
+                if (PageChanged != null) PageChanged();
+            };
+
+            var list = Find<StackPanel>("ProcessList");
+            list.Children.Add(ProcessRow(
+                new TextBlock { Text = "Nomi" }, new TextBlock { Text = "CPU" }, new TextBlock { Text = "RAM" }, true));
+            for (int i = 0; i < ProcessRows; i++)
+            {
+                processCells[i] = new[]
+                {
+                    new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis },
+                    new TextBlock(),
+                    new TextBlock()
+                };
+                list.Children.Add(ProcessRow(processCells[i][0], processCells[i][1], processCells[i][2], false));
+            }
+        }
+
+        static UIElement ProcessRow(TextBlock name, TextBlock cpu, TextBlock memory, bool header)
+        {
+            var row = new Grid { Margin = new Thickness(0, 4, 6, 4) };
+            double[] widths = { 0, 52, 70 };
+            var cells = new[] { name, cpu, memory };
+            for (int i = 0; i < cells.Length; i++)
+            {
+                row.ColumnDefinitions.Add(new ColumnDefinition
+                {
+                    Width = i == 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(widths[i])
+                });
+                cells[i].FontSize = header ? 11 : 12.5;
+                if (i > 0) cells[i].TextAlignment = TextAlignment.Right;
+                if (header) cells[i].SetResourceReference(TextBlock.ForegroundProperty, "SubText");
+                Grid.SetColumn(cells[i], i);
+                row.Children.Add(cells[i]);
+            }
+            return row;
+        }
+
+        /// <summary>Faqat "Tizim" sahifasi ko'rinib turganda, 2 soniyada bir marta.</summary>
+        void RenderProcesses()
+        {
+            if (processAge.IsRunning && processAge.ElapsedMilliseconds < 1900) return;
+            var items = processes.Sample();
+            processAge.Restart();
+
+            // CPU hali o'lchanmagan bo'lsa RAM bo'yicha tartiblanadi
+            bool byCpu = Find<ComboBox>("SortBox").SelectedIndex == 1 && processes.HasCpu;
+            items.Sort((a, b) => byCpu ? b.Cpu.CompareTo(a.Cpu) : b.Memory.CompareTo(a.Memory));
+
+            for (int i = 0; i < ProcessRows; i++)
+            {
+                var cells = processCells[i];
+                if (i >= items.Count)
+                {
+                    cells[0].Text = cells[1].Text = cells[2].Text = "";
+                    continue;
+                }
+                var p = items[i];
+                cells[0].Text = p.Count > 1 ? p.Name + " (" + p.Count + ")" : p.Name;
+                cells[0].ToolTip = cells[0].Text;
+                cells[1].Text = processes.HasCpu ? p.Cpu.ToString("0.0") + "%" : "…";
+                cells[2].Text = SystemStats.FormatBytes(p.Memory);
+            }
+        }
+
+        string Usage(Traffic t)
+        {
+            return "↓ " + SystemStats.FormatBytes(t.Down) + "  ↑ " + SystemStats.FormatBytes(t.Up);
+        }
+
+        UIElement OffsetRow(int index)
+        {
+            var value = new TextBlock { Width = 42, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            Action refresh = () => value.Text = settings.Offsets[index].ToString("+0;-0;0");
+            refresh();
+            Func<string, int, Button> step = (label, delta) =>
+            {
+                var b = new Button { Content = label, Width = 30, Height = 26, Padding = new Thickness(0) };
+                b.Click += delegate
+                {
+                    settings.Offsets[index] = Math.Max(-30, Math.Min(30, settings.Offsets[index] + delta));
+                    refresh();
+                    Changed();
+                };
+                return b;
+            };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            buttons.Children.Add(step("−", -1));
+            buttons.Children.Add(value);
+            buttons.Children.Add(step("+", 1));
+            DockPanel.SetDock(buttons, Dock.Right);
+
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+            row.Children.Add(buttons);
+            row.Children.Add(new TextBlock { Text = PrayerCalculator.Names[index], VerticalAlignment = VerticalAlignment.Center });
+            return row;
+        }
+
+        void Bind(string name, bool initial, Action<bool> apply)
+        {
+            var check = Find<CheckBox>(name);
+            check.IsChecked = initial;
+            RoutedEventHandler handler = delegate { apply(check.IsChecked == true); Changed(); };
+            check.Checked += handler;
+            check.Unchecked += handler;
+        }
+
+        void Changed()
+        {
+            if (loading) return;
+            settings.Save();
+            if (SettingsChanged != null) SettingsChanged();
+        }
+
+        /// <summary>Grafik tarixi oyna yashirin bo'lsa ham yig'iladi (juda arzon).</summary>
+        public void PushHistory(SystemStats stats)
+        {
+            cpuHistory.Push(stats.Cpu);
+            ramHistory.Push(stats.RamPercent);
+            downHistory.Push(stats.DownBytesPerSec);
+            upHistory.Push(stats.UpBytesPerSec);
+        }
+
+        bool Shown(string page) { return Find<FrameworkElement>(page).Visibility == Visibility.Visible; }
+
+        /// <summary>Faqat ochiq sahifa yangilanadi.</summary>
+        public void Render(DateTime now, SystemStats stats, DateTime[] today, PrayerStatus status, string countdown)
+        {
+            if (Shown("HomePage")) RenderHome(now, stats, today, status, countdown);
+            else if (Shown("SystemPage")) RenderSystem(stats);
+        }
+
+        void RenderHome(DateTime now, SystemStats stats, DateTime[] today, PrayerStatus status, string countdown)
+        {
+            int theme = status.Current + 1;
+            if (theme != heroTheme)
+            {
+                heroTheme = theme;
+                var brush = new LinearGradientBrush(
+                    (Color)ColorConverter.ConvertFromString(HeroColors[theme][0]),
+                    (Color)ColorConverter.ConvertFromString(HeroColors[theme][1]), 20);
+                brush.Freeze();
+                Find<Border>("Hero").Background = brush;
+            }
+
+            string next = PrayerCalculator.Names[status.Next];
+            Text("DateText").Text = settings.City + " · " + now.ToString("dd.MM.yyyy");
+            Text("CurrentText").Text = (status.Current < 0 ? "Namoz oralig'i" : "Hozir " + PrayerCalculator.Names[status.Current] + " vaqti") +
+                                       " · " + next + "gacha";
+            Text("CountdownText").Text = countdown;
+            Text("NextText").Text = next + " — " + status.NextTime.ToString("HH:mm");
+            Text("ClockText").Text = now.ToString("HH:mm:ss");
+            Text("PercentText").Text = (status.Progress * 100).ToString("0") + "% o'tdi";
+            heroRing.Value = status.Progress;
+
+            for (int i = 0; i < 6; i++)
+            {
+                tileTimes[i].Text = today[i].ToString("HH:mm");
+                Highlight(i, i == status.Current);
+            }
+
+            Text("CpuText").Text = stats.Cpu.ToString("0") + "%";
+            cpuRing.Value = stats.Cpu / 100;
+            Text("CpuDetail").Text = Environment.ProcessorCount + " yadro";
+            Text("RamText").Text = stats.RamPercent.ToString("0") + "%";
+            ramRing.Value = stats.RamPercent / 100;
+            Text("RamDetail").Text = stats.RamUsedGb.ToString("0.0") + " / " + stats.RamTotalGb.ToString("0.0") + " GB";
+
+            Text("NetState").Text = stats.Online ? "Ulangan" : "Tarmoq yo'q";
+            Text("DownText").Text = "↓ " + SystemStats.FormatSpeed(stats.DownBytesPerSec, settings.Bits);
+            Text("UpText").Text = "↑ " + SystemStats.FormatSpeed(stats.UpBytesPerSec, settings.Bits);
+            Text("TrafficText").Text = "Bugun:  " + Usage(traffic.Day(now)) + "\nShu oy:  " + Usage(traffic.Month(now));
+            homeGraph.InvalidateVisual();
+        }
+
+        void RenderSystem(SystemStats stats)
+        {
+            Text("CpuBigText").Text = stats.Cpu.ToString("0") + "%";
+            Text("RamBigText").Text = stats.RamPercent.ToString("0") + "% · " +
+                                      stats.RamUsedGb.ToString("0.0") + " / " + stats.RamTotalGb.ToString("0.0") + " GB";
+            Text("NetBigText").Text = "↓ " + SystemStats.FormatSpeed(stats.DownBytesPerSec, settings.Bits) +
+                                      "    ↑ " + SystemStats.FormatSpeed(stats.UpBytesPerSec, settings.Bits);
+            Text("PeakText").Text = "Eng yuqori: ↓ " + SystemStats.FormatSpeed(downHistory.Max, settings.Bits) +
+                                    " · ↑ " + SystemStats.FormatSpeed(upHistory.Max, settings.Bits) +
+                                    "\nBugun: " + Usage(traffic.Day(DateTime.Now)) +
+                                    "\nShu oy: " + Usage(traffic.Month(DateTime.Now));
+            RenderProcesses();
+            cpuGraph.InvalidateVisual();
+            ramGraph.InvalidateVisual();
+            netGraph.InvalidateVisual();
+        }
+    }
+}

@@ -1,0 +1,11 @@
+# Yig'ilgan fayllar
+dist/
+tests/bin/
+*.exe
+*.pdb
+
+# IDE va vaqtinchalik fayllar
+.idea/
+.vs/
+*.tmp
+*.log
