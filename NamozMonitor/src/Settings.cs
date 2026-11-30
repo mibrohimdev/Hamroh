@@ -7,7 +7,9 @@ namespace NamozMonitor
 {
     public sealed class Settings
     {
+        public string Language = "uz";      // one of L.Codes
         public string City = "Toshkent";
+        public bool Shafi = false;          // Asr: false = Hanafi, true = Shafi'i
         public int RemindBefore = 10;
         public bool Notifications = true;
         public bool Sound = true;
@@ -18,7 +20,7 @@ namespace NamozMonitor
         public bool AutoStartInitialized = false;
         public bool BackgroundHintShown = false;
         public int[] Offsets = new int[6];
-        public bool Azan = true;            // fayl tanlanmaguncha hech narsa chalinmaydi
+        public bool Azan = true;            // nothing plays until a file is selected
         public string AzanFile = "";
         public string FajrAzanFile = "";
         public bool FajrSilent = false;
@@ -55,7 +57,9 @@ namespace NamozMonitor
                     int.TryParse(v, out n);
                     switch (key)
                     {
+                        case "Language": if (Array.IndexOf(L.Codes, v) >= 0) s.Language = v; break;
                         case "City": s.City = v; break;
+                        case "Shafi": s.Shafi = b; break;
                         case "RemindBefore": s.RemindBefore = n; break;
                         case "Notifications": s.Notifications = b; break;
                         case "Sound": s.Sound = b; break;
@@ -84,7 +88,9 @@ namespace NamozMonitor
         public void Save()
         {
             var b = new StringBuilder();
+            b.AppendLine("Language=" + Language);
             b.AppendLine("City=" + City);
+            b.AppendLine("Shafi=" + Shafi);
             b.AppendLine("RemindBefore=" + RemindBefore);
             b.AppendLine("Notifications=" + Notifications);
             b.AppendLine("Sound=" + Sound);
@@ -108,7 +114,7 @@ namespace NamozMonitor
         }
     }
 
-    /// <summary>Windows bilan birga ishga tushish (faqat joriy foydalanuvchi).</summary>
+    /// <summary>Start with Windows (current user only).</summary>
     public static class AutoStart
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

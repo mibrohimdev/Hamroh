@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace NamozMonitor
 {
-    /// <summary>Foydalanuvchi tanlagan audio faylni chaladi (mp3, wav, m4a, wma).</summary>
+    /// <summary>Plays the audio file chosen by the user (mp3, wav, m4a, wma).</summary>
     public sealed class AzanPlayer
     {
         MediaPlayer player;
@@ -13,7 +13,7 @@ namespace NamozMonitor
         public event Action StateChanged;
         public event Action<string> Failed;
 
-        /// <summary>Joriy vaqt uchun chalinadigan fayl; chalinmasa null.</summary>
+        /// <summary>The file to play for the current prayer time; null if nothing should play.</summary>
         public static string FileFor(Settings settings, int prayer)
         {
             if (!settings.Azan || prayer == PrayerCalculator.Sunrise) return null;

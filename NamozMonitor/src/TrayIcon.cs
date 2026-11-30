@@ -5,7 +5,7 @@ using Drawing = System.Drawing;
 
 namespace NamozMonitor
 {
-    /// <summary>Soat yonidagi tray belgisi va uning menyusi.</summary>
+    /// <summary>The tray icon next to the clock and its menu.</summary>
     sealed class TrayIcon : IDisposable
     {
         [DllImport("user32.dll")]
@@ -18,18 +18,26 @@ namespace NamozMonitor
         public TrayIcon(Action open, Action toggleWidget, Action stop, Action exit)
         {
             var menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("Ochish", null, delegate { open(); });
-            menu.Items.Add("Vidjetni ko'rsatish / yashirish", null, delegate { toggleWidget(); });
-            stopAzan = menu.Items.Add("Azonni to'xtatish", null, delegate { stop(); });
+            menu.Items.Add("", null, delegate { open(); });
+            menu.Items.Add("", null, delegate { toggleWidget(); });
+            stopAzan = menu.Items.Add("", null, delegate { stop(); });
             stopAzan.Visible = false;
-            menu.Items.Add("Chiqish", null, delegate { exit(); });
+            menu.Items.Add("", null, delegate { exit(); });
 
             Icon.Icon = image;
             Icon.Text = "Namoz Monitor";
             Icon.ContextMenuStrip = menu;
+            ApplyLanguage();
             Icon.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) open(); };
             Icon.BalloonTipClicked += delegate { open(); };
             Icon.Visible = true;
+        }
+
+        /// <summary>Menu items are named in the order they were added.</summary>
+        public void ApplyLanguage()
+        {
+            string[] keys = { "Open", "ToggleWidget", "StopAzan", "Exit" };
+            for (int i = 0; i < keys.Length; i++) Icon.ContextMenuStrip.Items[i].Text = L.T(keys[i]);
         }
 
         public bool AzanPlaying { set { stopAzan.Visible = value; } }
@@ -41,17 +49,9 @@ namespace NamozMonitor
 
         static Drawing.Icon CreateImage()
         {
-            using (var bmp = new Drawing.Bitmap(32, 32))
+            // Drawn at the size matching the system scale, otherwise the icon looks blurry
+            using (var bmp = AppIcon.Draw(Forms.SystemInformation.SmallIconSize.Width))
             {
-                using (var g = Drawing.Graphics.FromImage(bmp))
-                using (var circle = new Drawing.SolidBrush(Drawing.Color.FromArgb(16, 124, 90)))
-                {
-                    g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                    g.FillEllipse(circle, 0, 0, 31, 31);
-                    // Yarim oy: oq doira ustiga siljitilgan fon doirasi
-                    g.FillEllipse(Drawing.Brushes.White, 7, 6, 19, 19);
-                    g.FillEllipse(circle, 13, 4, 18, 18);
-                }
                 IntPtr h = bmp.GetHicon();
                 var result = (Drawing.Icon)Drawing.Icon.FromHandle(h).Clone();
                 DestroyIcon(h);

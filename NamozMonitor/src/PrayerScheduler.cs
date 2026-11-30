@@ -6,17 +6,17 @@ namespace NamozMonitor
     public struct PrayerEvent
     {
         public int Prayer;
-        public DateTime Time;   // namoz vaqti
-        public bool Reminder;   // true: oldindan eslatma, false: vaqt kirdi
+        public DateTime Time;   // prayer time
+        public bool Reminder;   // true: advance reminder, false: the time has begun
     }
 
     /// <summary>
-    /// Kunlik vaqtlarni saqlaydi va qaysi eslatma vaqti kelganini aytadi.
-    /// UI'ga bog'liq emas, shuning uchun testlanadi.
+    /// Holds the daily times and reports which reminder is due.
+    /// Does not depend on the UI, so it can be tested.
     /// </summary>
     public sealed class PrayerScheduler
     {
-        // Kompyuter uyqudan uyg'onsa eski eslatmalar yog'ilib ketmasligi uchun
+        // Prevents a flood of old reminders after the computer wakes from sleep
         static readonly TimeSpan Window = TimeSpan.FromMinutes(2);
 
         readonly Settings settings;
@@ -39,7 +39,7 @@ namespace NamozMonitor
             this.utcOffset = utcOffset;
         }
 
-        /// <summary>Sozlama yoki tizim vaqti o'zgarganda chaqiriladi.</summary>
+        /// <summary>Called when a setting or the system time changes.</summary>
         public void Invalidate()
         {
             calculatedFor = DateTime.MinValue;
@@ -57,7 +57,8 @@ namespace NamozMonitor
 
         DateTime[] Day(DateTime date, City city)
         {
-            return PrayerCalculator.Calculate(date, city.Lat, city.Lon, utcOffset(date.AddHours(12)), settings.Offsets);
+            return PrayerCalculator.Calculate(date, city.Lat, city.Lon, utcOffset(date.AddHours(12)), settings.Offsets,
+                settings.Shafi);
         }
 
         public PrayerStatus Status(DateTime now)
@@ -66,7 +67,7 @@ namespace NamozMonitor
             return PrayerStatus.Get(now, Yesterday, Today, Tomorrow);
         }
 
-        /// <summary>Har bir hodisa faqat bir marta qaytariladi.</summary>
+        /// <summary>Each event is returned only once.</summary>
         public List<PrayerEvent> TakeDue(DateTime now)
         {
             Update(now);
@@ -88,9 +89,15 @@ namespace NamozMonitor
             return fired.Add(at.ToString("yyyyMMddHHmm") + key);
         }
 
+        /// <summary>Actual minutes left (rounded up), even if the reminder is late.</summary>
+        public static int MinutesLeft(DateTime at, DateTime now)
+        {
+            return (int)Math.Ceiling((at - now).TotalMinutes);
+        }
+
         public static string Countdown(TimeSpan span, bool seconds)
         {
-            // Daqiqali ko'rinishda yuqoriga yaxlitlanadi, aks holda "0:00" erta chiqadi
+            // The minute display is rounded up, otherwise "0:00" appears too early
             if (!seconds)
             {
                 int total = (int)Math.Ceiling(span.TotalMinutes);

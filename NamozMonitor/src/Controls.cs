@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace NamozMonitor
 {
-    /// <summary>Yengil doira ko'rsatkich: bitta OnRender, ortiqcha elementlarsiz.</summary>
+    /// <summary>Lightweight ring gauge: a single OnRender, no extra elements.</summary>
     public sealed class Ring : FrameworkElement
     {
         public static readonly DependencyProperty ValueProperty = Register<double>("Value");
@@ -53,7 +53,7 @@ namespace NamozMonitor
         }
     }
 
-    /// <summary>Oxirgi 60 soniyalik ma'lumot.</summary>
+    /// <summary>Data for the last 60 seconds.</summary>
     public sealed class History
     {
         public const int Length = 60;
@@ -76,7 +76,7 @@ namespace NamozMonitor
         }
     }
 
-    /// <summary>To'ldirilgan chiziqli grafik. Bir yoki ikki qator.</summary>
+    /// <summary>Filled line graph with one or two series.</summary>
     public sealed class AreaGraph : FrameworkElement
     {
         public static readonly DependencyProperty StrokeProperty = Register("Stroke");
@@ -90,7 +90,7 @@ namespace NamozMonitor
         }
 
         readonly History first, second;
-        /// <summary>0 bo'lsa shkala ma'lumotga qarab tanlanadi.</summary>
+        /// <summary>If 0, the scale is chosen from the data.</summary>
         public double FixedMax;
         public double MinimumMax = 100 * 1024;
 

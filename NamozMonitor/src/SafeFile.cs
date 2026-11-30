@@ -6,8 +6,8 @@ namespace NamozMonitor
     public static class SafeFile
     {
         /// <summary>
-        /// Avval vaqtinchalik faylga yozib, diskka tushiradi, keyin asl faylni almashtiradi.
-        /// Yozish paytida elektr o'chsa ham eski fayl butun qoladi.
+        /// Writes to a temporary file, flushes it to disk, then replaces the original.
+        /// The old file stays intact even if power is lost during the write.
         /// </summary>
         public static void WriteAllText(string path, string text)
         {

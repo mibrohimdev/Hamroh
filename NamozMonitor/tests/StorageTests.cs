@@ -13,6 +13,7 @@ namespace NamozMonitor.Tests
                 string path = temp.File("settings.txt");
                 var s = Settings.Load(path);
                 s.City = "Farg'ona";
+                s.Shafi = true;
                 s.RemindBefore = 15;
                 s.Sound = false;
                 s.AzanFile = @"C:\Azon\a=b.mp3";
@@ -22,6 +23,7 @@ namespace NamozMonitor.Tests
 
                 var loaded = Settings.Load(path);
                 Assert.Equal("Farg'ona", loaded.City);
+                Assert.Equal(true, loaded.Shafi);
                 Assert.Equal(15, loaded.RemindBefore);
                 Assert.Equal(false, loaded.Sound);
                 Assert.Equal(@"C:\Azon\a=b.mp3", loaded.AzanFile);
@@ -63,7 +65,7 @@ namespace NamozMonitor.Tests
             {
                 string path = temp.File("fayl.txt");
                 SafeFile.WriteAllText(path, "eski");
-                // Vaqtinchalik fayl band: yozish boshlanmasdan to'xtaydi
+                // The temporary file is locked: it stops before writing starts
                 using (new FileStream(path + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None))
                 {
                     bool failed = false;

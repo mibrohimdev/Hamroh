@@ -7,7 +7,7 @@ using Microsoft.Win32;
 
 namespace NamozMonitor
 {
-    /// <summary>Windows 11 ko'rinishi: yorug'/qorong'u rejim, tizim accent rangi, Mica foni.</summary>
+    /// <summary>Windows 11 look: light/dark mode, system accent color, Mica backdrop.</summary>
     public static class Theme
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -35,7 +35,7 @@ namespace NamozMonitor
 
         static Color Accent(bool dark)
         {
-            // AccentPalette: 8 ta RGBA rang, yorug'dan to'qqa
+            // AccentPalette: 8 RGBA colors, light to dark
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent"))
             {
                 var p = k == null ? null : k.GetValue("AccentPalette") as byte[];

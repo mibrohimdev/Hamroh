@@ -1,4 +1,4 @@
-# Testlarni yig'ib ishga tushiradi. Xato bo'lsa 0 dan boshqa kod qaytaradi.
+# Builds and runs the tests. Returns a non-zero exit code on failure.
 . "$PSScriptRoot\common.ps1"
 $out = Join-Path $root 'tests\bin'
 New-Item -ItemType Directory -Force $out | Out-Null

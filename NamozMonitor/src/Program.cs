@@ -22,12 +22,12 @@ namespace NamozMonitor
             using (var mutex = new Mutex(true, @"Local\NamozMonitor.Single", out first))
             using (var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\NamozMonitor.Show"))
             {
-                // Ikkinchi marta ishga tushirilsa, mavjud oynani ochadi
+                // Launching a second time opens the existing window
                 if (!first) { showSignal.Set(); return; }
 
-                // CPU bilan chizish: GPU bandlanmaydi va xotira ancha kam sarflanadi
+                // Software rendering: the GPU stays free and much less memory is used
                 RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-                // Boshqa dasturlarga xalaqit bermaslik uchun pastroq ustuvorlik
+                // Lower priority so that other apps are not disturbed
                 using (var self = Process.GetCurrentProcess()) self.PriorityClass = ProcessPriorityClass.BelowNormal;
 
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };

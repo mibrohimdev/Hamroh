@@ -9,14 +9,14 @@ namespace NamozMonitor
     {
         public string Name;
         public int Count;
-        public double Cpu;      // butun protsessordan foiz
-        public long Memory;     // shaxsiy ishchi to'plam, bayt
+        public double Cpu;      // percent of the whole processor
+        public long Memory;     // private working set, bytes
     }
 
     /// <summary>
-    /// Barcha jarayonlar bitta NtQuerySystemInformation chaqiruvi bilan olinadi:
-    /// har biriga handle ochilmaydi, administrator huquqi kerak emas.
-    /// Bir xil nomli jarayonlar (masalan, brauzer oynalari) qo'shib hisoblanadi.
+    /// All processes are read with a single NtQuerySystemInformation call:
+    /// no handle is opened per process and no administrator rights are needed.
+    /// Processes with the same name (such as browser windows) are summed.
     /// </summary>
     public sealed class ProcessMonitor : IDisposable
     {
@@ -26,7 +26,7 @@ namespace NamozMonitor
         const int SystemProcessInformation = 5;
         const int LengthMismatch = unchecked((int)0xC0000004);
 
-        // SYSTEM_PROCESS_INFORMATION maydonlari joyi (x64)
+        // SYSTEM_PROCESS_INFORMATION field offsets (x64)
         const int WorkingSetPrivateOffset = 8, CreateTimeOffset = 32, UserTimeOffset = 40, KernelTimeOffset = 48,
                   NameLengthOffset = 56, NamePointerOffset = 64, ProcessIdOffset = 80;
 
@@ -35,7 +35,7 @@ namespace NamozMonitor
         Dictionary<string, long> previous = new Dictionary<string, long>();
         readonly Stopwatch clock = new Stopwatch();
 
-        /// <summary>false bo'lsa CPU foizlari hali hisoblanmagan (birinchi o'lchov).</summary>
+        /// <summary>If false, CPU percentages are not calculated yet (first sample).</summary>
         public bool HasCpu { get; private set; }
 
         public List<ProcessUsage> Sample()
@@ -43,7 +43,7 @@ namespace NamozMonitor
             if (!Query()) return new List<ProcessUsage>();
 
             double elapsed = clock.Elapsed.TotalMilliseconds;
-            // Uzoq tanaffusdan keyingi o'rtacha qiymat chalg'itadi
+            // An average taken over a long pause would be misleading
             HasCpu = clock.IsRunning && elapsed > 200 && elapsed < 10000;
             clock.Restart();
 
@@ -57,7 +57,7 @@ namespace NamozMonitor
                 if (pid != 0) // 0 = "Idle"
                 {
                     long time = Marshal.ReadInt64(entry, UserTimeOffset) + Marshal.ReadInt64(entry, KernelTimeOffset);
-                    // PID qayta ishlatilishi mumkin, shuning uchun yaratilgan vaqt ham kalitga kiradi
+                    // PIDs can be reused, so the creation time is part of the key too
                     string key = pid + ":" + Marshal.ReadInt64(entry, CreateTimeOffset);
                     current[key] = time;
 

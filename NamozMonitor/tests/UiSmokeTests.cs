@@ -6,8 +6,8 @@ using System.Windows.Threading;
 namespace NamozMonitor.Tests
 {
     /// <summary>
-    /// XAML va stillardagi xatolar faqat ish vaqtida chiqadi.
-    /// Bu test oynaning har bir sahifasini haqiqatan chizdirib ko'radi.
+    /// Errors in XAML and styles only appear at runtime.
+    /// This test actually renders every page of the window.
     /// </summary>
     static class UiSmokeTests
     {
@@ -32,7 +32,7 @@ namespace NamozMonitor.Tests
                 TaskbarWidget widget = null;
                 try
                 {
-                    // Ekrandan tashqarida: foydalanuvchiga ko'rinmaydi
+                    // Off-screen: not visible to the user
                     window.WindowStartupLocation = WindowStartupLocation.Manual;
                     window.Left = -4000;
                     window.Top = 0;
@@ -52,6 +52,21 @@ namespace NamozMonitor.Tests
                         view.Render(now, stats, scheduler.Today, status, "0:00:00");
                         window.UpdateLayout();
                         Pump();
+                    }
+
+                    // The language changes while the app is running; selected values are kept
+                    var languageBox = (ComboBox)window.FindName("LanguageBox");
+                    var cityBox = (ComboBox)window.FindName("CityBox");
+                    cityBox.SelectedIndex = 3;
+                    foreach (var code in new[] { "uz-Cyrl", "ru", "uz" })
+                    {
+                        languageBox.SelectedIndex = Array.IndexOf(L.Codes, code);
+                        Pump();
+                        Assert.Equal(code, settings.Language);
+                        Assert.Equal(L.T("NavHome"), (string)((RadioButton)window.FindName("NavHome")).Content);
+                        Assert.Equal(L.CityName(City.All[3].Name), (string)cityBox.SelectedItem);
+                        Assert.Equal(City.All[3].Name, settings.City);
+                        Assert.Equal(10, settings.RemindBefore);
                     }
 
                     widget = new TaskbarWidget(settings);

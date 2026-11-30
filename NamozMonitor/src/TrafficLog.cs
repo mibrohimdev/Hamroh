@@ -12,8 +12,8 @@ namespace NamozMonitor
     }
 
     /// <summary>
-    /// Kunlik internet sarfi. Faqat dastur ishlab turgan paytdagi trafik sanaladi.
-    /// Diskka daqiqada bir marta va dastur yopilganda yoziladi.
+    /// Daily internet traffic. Only traffic while the app is running is counted.
+    /// Written to disk once a minute and when the app exits.
     /// </summary>
     public sealed class TrafficLog
     {

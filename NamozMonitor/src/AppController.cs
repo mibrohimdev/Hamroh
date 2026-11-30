@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -6,7 +7,7 @@ using Microsoft.Win32;
 
 namespace NamozMonitor
 {
-    /// <summary>Qismlarni bir-biriga ulaydi va har soniyada yangilaydi.</summary>
+    /// <summary>Wires the components together and updates them every second.</summary>
     sealed class AppController : IDisposable
     {
         const int TrafficSaveSeconds = 60;
@@ -32,6 +33,9 @@ namespace NamozMonitor
             try { Notifier.Register(); }
             catch (UnauthorizedAccessException) { }
             catch (System.Security.SecurityException) { }
+            // The app still starts if the icon cannot be saved
+            catch (System.IO.IOException ex) { ErrorLog.Write(ex); }
+            catch (ExternalException ex) { ErrorLog.Write(ex); }
             if (setupAutoStart) SetupAutoStart();
 
             scheduler = new PrayerScheduler(settings);
@@ -40,18 +44,23 @@ namespace NamozMonitor
             view.ExitRequested += Exit;
             view.PageChanged += () => Tick(false);
             view.SettingsChanged += () => { scheduler.Invalidate(); ApplyWidget(); Tick(false); };
-            view.TestNotification += () => notifier.Show("Namoz Monitor", "Bildirishnomalar ishlayapti.", settings.Sound);
+            view.TestNotification += TestNotification;
             view.AzanTestRequested += TestAzan;
             view.AzanStopRequested += azan.Stop;
 
             tray = new TrayIcon(ShowWindow, ToggleWidget, azan.Stop, Exit);
-            notifier = new Notifier(tray.Icon);
+            view.LanguageChanged += () =>
+            {
+                tray.ApplyLanguage();
+                if (widget != null) widget.ContextMenu = WidgetMenu();
+            };
+            notifier = new Notifier(tray.Icon, ShowWindow);
             azan.StateChanged += () => tray.AzanPlaying = azan.IsPlaying;
-            azan.Failed += message => notifier.Show("Azon faylini chalib bo'lmadi", message, true);
+            azan.Failed += message => notifier.Show(L.T("AzanFailed"), message, true);
 
             SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
             SystemEvents.TimeChanged += OnTimeChanged;
-            // Kompyuter o'chirilayotganda sarf hisobi yo'qolmasin
+            // Don't lose traffic totals when the computer is shutting down
             app.SessionEnding += delegate { traffic.Save(); };
 
             ApplyWidget();
@@ -62,8 +71,8 @@ namespace NamozMonitor
         }
 
         /// <summary>
-        /// Birinchi ishga tushishda avto-start yoqiladi (sozlamalardan o'chirish mumkin).
-        /// Keyin dastur boshqa papkaga ko'chirilsa, yo'l avtomatik yangilanadi.
+        /// Enables auto-start on the first run (it can be turned off in settings).
+        /// If the app is later moved to another folder, the path is updated automatically.
         /// </summary>
         void SetupAutoStart()
         {
@@ -86,7 +95,7 @@ namespace NamozMonitor
             view.Window.Show();
             if (view.Window.WindowState == WindowState.Minimized) view.Window.WindowState = WindowState.Normal;
             view.Window.Activate();
-            // Oyna o'lchami tayyor bo'lgach grafikni ham chizish
+            // Draw the graph too once the window size is known
             view.Window.Dispatcher.BeginInvoke(new Action(() => Tick(false)), DispatcherPriority.Loaded);
         }
 
@@ -98,7 +107,7 @@ namespace NamozMonitor
             if (settings.BackgroundHintShown) return;
             settings.BackgroundHintShown = true;
             settings.Save();
-            notifier.Show("Namoz Monitor fonda ishlayapti", "Ochish uchun vidjet yoki tray belgisini bosing.", false);
+            notifier.Show(L.T("HintTitle"), L.T("HintBody"), false);
         }
 
         void Exit()
@@ -137,13 +146,13 @@ namespace NamozMonitor
         ContextMenu WidgetMenu()
         {
             var menu = new ContextMenu();
-            menu.Items.Add(Item("Ochish", ShowWindow));
-            menu.Items.Add(Item("Vidjetni yashirish", ToggleWidget));
-            menu.Items.Add(Item("Joyini tiklash", () => { settings.WidgetOffset = 0; settings.Save(); widget.Reposition(); }));
-            var stopItem = Item("Azonni to'xtatish", azan.Stop);
+            menu.Items.Add(Item(L.T("Open"), ShowWindow));
+            menu.Items.Add(Item(L.T("HideWidget"), ToggleWidget));
+            menu.Items.Add(Item(L.T("ResetPosition"), () => { settings.WidgetOffset = 0; settings.Save(); widget.Reposition(); }));
+            var stopItem = Item(L.T("StopAzan"), azan.Stop);
             menu.Items.Add(stopItem);
             menu.Opened += delegate { stopItem.Visibility = azan.IsPlaying ? Visibility.Visible : Visibility.Collapsed; };
-            menu.Items.Add(Item("Chiqish", Exit));
+            menu.Items.Add(Item(L.T("Exit"), Exit));
             return menu;
         }
 
@@ -163,10 +172,10 @@ namespace NamozMonitor
 
             var status = scheduler.Status(now);
             var left = status.NextTime - now;
-            string next = PrayerCalculator.Names[status.Next] + " " + status.NextTime.ToString("HH:mm");
+            string next = L.Prayer(status.Next) + " " + status.NextTime.ToString("HH:mm");
             string shortLeft = PrayerScheduler.Countdown(left, false);
 
-            // Oyna ko'rinmayotganda hech narsa chizilmaydi
+            // Nothing is drawn while the window is not visible
             if (view.Window.IsVisible && view.Window.WindowState != WindowState.Minimized)
                 view.Render(now, stats, scheduler.Today, status, PrayerScheduler.Countdown(left, true));
 
@@ -179,7 +188,7 @@ namespace NamozMonitor
                 widget.Reposition();
             }
 
-            tray.Tooltip = next + " · " + shortLeft + " qoldi";
+            tray.Tooltip = next + " · " + L.F("TrayLeft", shortLeft);
         }
 
         void Sample(DateTime now)
@@ -195,31 +204,45 @@ namespace NamozMonitor
             }
 
             if (resources.Observe(now, stats.Cpu, stats.RamPercent, settings.ResourceAlerts))
-                notifier.Show("Tizim yuklamasi yuqori",
+                notifier.Show(L.T("HighLoad"),
                     "CPU " + stats.Cpu.ToString("0") + "% · RAM " + stats.RamPercent.ToString("0") + "%", settings.Sound);
         }
 
         void Announce(PrayerEvent due)
         {
-            string name = PrayerCalculator.Names[due.Prayer], time = due.Time.ToString("HH:mm");
+            string name = L.Prayer(due.Prayer), time = due.Time.ToString("HH:mm");
+            // Prayer notifications share one tag: a new one replaces the outdated one
+            const string tag = "namoz";
             if (due.Reminder)
             {
                 if (settings.Notifications)
-                    notifier.Show(name + " namoziga " + settings.RemindBefore + " daqiqa qoldi", "Vaqti: " + time, settings.Sound);
+                    notifier.Show(L.F("ReminderTitle", name, PrayerScheduler.MinutesLeft(due.Time, DateTime.Now)),
+                        L.F("ReminderBody", time), settings.Sound, true, tag, due.Time);
                 return;
             }
-            // Azon bildirishnomalar o'chiq bo'lsa ham chalinadi; u chalinsa toast ovozsiz
+            // The azan plays even if notifications are off; when it plays, the toast is silent
             string file = AzanPlayer.FileFor(settings, due.Prayer);
             bool playing = file != null && azan.Play(file);
             if (settings.Notifications)
-                notifier.Show(name + " vaqti kirdi", settings.City + " · " + time, settings.Sound && !playing);
+                notifier.Show(L.F("PrayerTitle", name), L.CityName(settings.City) + " · " + time, settings.Sound && !playing,
+                    true, tag, scheduler.Status(DateTime.Now).NextTime);
+        }
+
+        void TestNotification()
+        {
+            string blocked = notifier.BlockedReason();
+            if (blocked == null)
+                notifier.Show("Namoz Monitor", L.T("TestBody"), settings.Sound);
+            else
+                MessageBox.Show(view.Window, blocked + "\n" + L.T("EnableHint"),
+                    "Namoz Monitor", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         void TestAzan()
         {
             string file = !string.IsNullOrEmpty(settings.AzanFile) ? settings.AzanFile : settings.FajrAzanFile;
             if (!azan.Play(file))
-                notifier.Show("Azon fayli tanlanmagan", "Sozlamalarda mp3 yoki wav faylni tanlang.", false);
+                notifier.Show(L.T("NoAzanTitle"), L.T("NoAzanBody"), false);
         }
 
         void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
