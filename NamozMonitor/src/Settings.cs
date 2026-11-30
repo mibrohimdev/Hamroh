@@ -23,17 +23,29 @@ namespace NamozMonitor
         public string FajrAzanFile = "";
         public bool FajrSilent = false;
 
-        static readonly string Folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NamozMonitor");
-        static readonly string FilePath = Path.Combine(Folder, "settings.txt");
+        string path = DefaultPath;
+
+        public static string DefaultPath
+        {
+            get
+            {
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "NamozMonitor", "settings.txt");
+            }
+        }
 
         public static Settings Load()
         {
-            var s = new Settings();
+            return Load(DefaultPath);
+        }
+
+        public static Settings Load(string path)
+        {
+            var s = new Settings { path = path };
             try
             {
-                if (!File.Exists(FilePath)) return s;
-                foreach (var line in File.ReadAllLines(FilePath))
+                if (!File.Exists(path)) return s;
+                foreach (var line in File.ReadAllLines(path))
                 {
                     int eq = line.IndexOf('=');
                     if (eq < 0) continue;
@@ -89,8 +101,7 @@ namespace NamozMonitor
             b.AppendLine("FajrSilent=" + FajrSilent);
             try
             {
-                Directory.CreateDirectory(Folder);
-                File.WriteAllText(FilePath, b.ToString());
+                SafeFile.WriteAllText(path, b.ToString());
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

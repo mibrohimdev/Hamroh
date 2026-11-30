@@ -98,12 +98,7 @@ namespace NamozMonitor
                                     pair.Value.Down + ";" + pair.Value.Up);
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                // Avval vaqtinchalik faylga: elektr o'chsa ham eski hisob buzilmaydi
-                string temp = path + ".tmp";
-                File.WriteAllText(temp, text.ToString());
-                if (File.Exists(path)) File.Replace(temp, path, null);
-                else File.Move(temp, path);
+                SafeFile.WriteAllText(path, text.ToString());
                 dirty = false;
             }
             catch (IOException) { }
