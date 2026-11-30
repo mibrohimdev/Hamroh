@@ -206,8 +206,25 @@ namespace NamozMonitor
             Bind("FajrSilentCheck", settings.FajrSilent, v => settings.FajrSilent = v);
             BindFile("Azan", "AzanEmpty", () => settings.AzanFile, v => settings.AzanFile = v);
             BindFile("Fajr", "FajrEmpty", () => settings.FajrAzanFile, v => settings.FajrAzanFile = v);
+            BindVolume();
             Find<Button>("AzanTest").Click += delegate { Raise(AzanTestRequested); };
             Find<Button>("AzanStop").Click += delegate { Raise(AzanStopRequested); };
+        }
+
+        void BindVolume()
+        {
+            var slider = Find<Slider>("VolumeSlider");
+            var text = Text("VolumeText");
+            slider.Value = settings.AzanVolume;
+            text.Text = settings.AzanVolume + "%";
+            slider.ValueChanged += delegate
+            {
+                int value = (int)Math.Round(slider.Value);
+                if (value == settings.AzanVolume) return;
+                settings.AzanVolume = value;
+                text.Text = value + "%";
+                Changed();
+            };
         }
 
         static void Raise(Action handler)

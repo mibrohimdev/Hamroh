@@ -24,6 +24,7 @@ namespace NamozMonitor
         public string AzanFile = "";
         public string FajrAzanFile = "";
         public bool FajrSilent = false;
+        public int AzanVolume = 50;         // percent; 50 is the MediaPlayer default
 
         string path = DefaultPath;
 
@@ -73,6 +74,11 @@ namespace NamozMonitor
                         case "AzanFile": s.AzanFile = v; break;
                         case "FajrAzanFile": s.FajrAzanFile = v; break;
                         case "FajrSilent": s.FajrSilent = b; break;
+                        case "AzanVolume":
+                            // A broken value keeps the default instead of muting the azan
+                            int volume;
+                            if (int.TryParse(v, out volume)) s.AzanVolume = Math.Max(0, Math.Min(100, volume));
+                            break;
                         case "Offsets":
                             var parts = v.Split(',');
                             for (int i = 0; i < parts.Length && i < 6; i++) int.TryParse(parts[i], out s.Offsets[i]);
@@ -105,6 +111,7 @@ namespace NamozMonitor
             b.AppendLine("AzanFile=" + AzanFile);
             b.AppendLine("FajrAzanFile=" + FajrAzanFile);
             b.AppendLine("FajrSilent=" + FajrSilent);
+            b.AppendLine("AzanVolume=" + AzanVolume);
             try
             {
                 SafeFile.WriteAllText(path, b.ToString());

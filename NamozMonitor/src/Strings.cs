@@ -126,6 +126,7 @@ namespace NamozMonitor
             { "AzanFile", new[] { "Azon fayli", "Азон файли", "Файл азана" } },
             { "FajrAzanFile", new[] { "Bomdod uchun alohida azon", "Бомдод учун алоҳида азон", "Отдельный азан для фаджра" } },
             { "FajrSilent", new[] { "Bomdodda azon chalinmasin", "Бомдодда азон чалинмасин", "Не включать азан на фаджр" } },
+            { "AzanVolume", new[] { "Ovoz balandligi", "Овоз баландлиги", "Громкость" } },
             { "AzanListen", new[] { "Eshitib ko'rish", "Эшитиб кўриш", "Прослушать" } },
             { "Stop", new[] { "To'xtatish", "Тўхтатиш", "Остановить" } },
             { "AzanEmpty", new[] { "Tanlanmagan — oddiy bildirishnoma", "Танланмаган — оддий билдиришнома", "Не выбран — обычное уведомление" } },
