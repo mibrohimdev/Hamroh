@@ -1,0 +1,16 @@
+# build.ps1 va test.ps1 uchun umumiy kompilyator sozlamalari.
+$ErrorActionPreference = 'Stop'
+$root = $PSScriptRoot
+$fx = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+$winmd = "$env:WINDIR\System32\WinMetadata"
+$csc = "$fx\csc.exe"
+
+$refs = @(
+    "$fx\WPF\PresentationFramework.dll", "$fx\WPF\PresentationCore.dll", "$fx\WPF\WindowsBase.dll",
+    "$fx\System.Xaml.dll", "$fx\System.dll", "$fx\System.Core.dll", "$fx\System.Drawing.dll",
+    "$fx\System.Windows.Forms.dll", "$fx\System.Runtime.dll", "$fx\System.Runtime.WindowsRuntime.dll",
+    "$winmd\Windows.Foundation.winmd", "$winmd\Windows.Data.winmd", "$winmd\Windows.UI.winmd"
+) | ForEach-Object { "/reference:$_" }
+
+$common = @('/nologo', '/platform:x64', '/utf8output', '/codepage:65001',
+    "/resource:$root\src\MainWindow.xaml,MainWindow.xaml") + $refs
