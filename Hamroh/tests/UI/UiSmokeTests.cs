@@ -103,6 +103,26 @@ namespace Hamroh.Tests
                             view.Find<ProgressBar>("LimitBar").Visibility, "limit bar");
                     }
 
+                    // The connections tab reads Windows in the background, then fills its list
+                    view.Find<RadioButton>("TabConnections").IsChecked = true;
+                    view.Render(new DashboardState { Now = now, Today = scheduler.Today, Status = status }, stats);
+                    view.Find<ComboBox>("ViewBox").SelectedIndex = (int)Hamroh.Core.Network.ConnectionView.All;
+                    var rows = view.Find<ListBox>("ConnectionRows");
+                    var waiting = System.Diagnostics.Stopwatch.StartNew();
+                    while (rows.Items.Count == 0 && waiting.Elapsed.TotalSeconds < 30)
+                    {
+                        System.Threading.Thread.Sleep(50);
+                        Pump();
+                    }
+                    Assert.True(rows.Items.Count > 0, "ulanishlar ro'yxati bo'sh");
+                    rows.SelectedIndex = 0;
+                    window.UpdateLayout();
+                    Pump();
+                    Assert.True(view.Find<Button>("CopyIpButton").IsEnabled, "nusxalash tugmasi");
+                    view.Find<TextBox>("ConnectionSearch").Text = "bunday-dastur-yoq";
+                    Assert.Equal(0, rows.Items.Count, "qidiruv");
+                    view.Find<TextBox>("ConnectionSearch").Text = "";
+
                     // The language changes while the app is running; selected values are kept
                     var languageBox = view.Find<ComboBox>("LanguageBox");
                     var cityBox = view.Find<ComboBox>("CityBox");

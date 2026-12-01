@@ -13,6 +13,28 @@ namespace Hamroh.Localization
                 { "NetworkTitle", new[] { "Tarmoq", "Тармоқ", "Сеть" } },
                 { "TabTraffic", new[] { "Trafik", "Трафик", "Трафик" } },
                 { "TabLimit", new[] { "Limit", "Лимит", "Лимит" } },
+                { "TabConnections", new[] { "Ulanishlar", "Уланишлар", "Подключения" } },
+
+                // Connections tab
+                { "ViewInternet", new[] { "Internet", "Интернет", "Интернет" } },
+                { "ViewLocal", new[] { "Mahalliy", "Маҳаллий", "Локальные" } },
+                { "ViewOpenPorts", new[] { "Ochiq portlar", "Очиқ портлар", "Открытые порты" } },
+                { "ViewAll", new[] { "Hammasi", "Ҳаммаси", "Все" } },
+                { "SearchHint", new[] { "Qidiruv: dastur, IP manzil yoki domen", "Қидирув: дастур, IP манзил ёки домен", "Поиск: программа, IP-адрес или домен" } },
+                { "PauseList", new[] { "Ro'yxatni to'xtatib turish", "Рўйхатни тўхтатиб туриш", "Приостановить обновление списка" } },
+                { "ConnectionsLoading", new[] { "O'qilmoqda…", "Ўқилмоқда…", "Загрузка…" } },
+                { "ConnectionCount", new[] { "Soni: {0}", "Сони: {0}", "Количество: {0}" } },
+                { "FirstSeen", new[] { "ko'rildi {0}", "кўрилди {0}", "замечено в {0}" } },
+                { "CopyAddress", new[] { "IP nusxalash", "IP нусхалаш", "Копировать IP" } },
+                { "OpenFileFolder", new[] { "Fayl joyini ochish", "Файл жойини очиш", "Открыть папку файла" } },
+                { "DirectionIncoming", new[] { "kiruvchi (taxminan)", "кирувчи (тахминан)", "входящее (вероятно)" } },
+                { "DirectionOutgoing", new[] { "chiquvchi (taxminan)", "чиқувчи (тахминан)", "исходящее (вероятно)" } },
+                { "StateEstablished", new[] { "Ulangan", "Уланган", "Установлено" } },
+                { "StateConnecting", new[] { "Ulanmoqda", "Уланмоқда", "Подключение" } },
+                { "StateClosing", new[] { "Yopilmoqda", "Ёпилмоқда", "Закрытие" } },
+                { "StateListening", new[] { "Kutmoqda", "Кутмоқда", "Ожидает" } },
+                { "StateUdp", new[] { "UDP port", "UDP порт", "Порт UDP" } },
+                { "ConnectionsNote", new[] { "Ro'yxat to'liq emas: UDP (masalan, brauzerlardagi QUIC) uchun masofadagi manzil ko'rinmaydi, juda qisqa ulanishlar tushib qolishi mumkin. VPN yoki proksi yoqilgan bo'lsa, ularning manzili ko'rinishi mumkin. Domen Windows DNS keshidan olinadi va noaniq bo'lishi mumkin. Yuborilayotgan ma'lumot mazmuni o'qilmaydi.", "Рўйхат тўлиқ эмас: UDP (масалан, браузерлардаги QUIC) учун масофадаги манзил кўринмайди, жуда қисқа уланишлар тушиб қолиши мумкин. VPN ёки прокси ёқилган бўлса, уларнинг манзили кўриниши мумкин. Домен Windows DNS кешидан олинади ва ноаниқ бўлиши мумкин. Юборилаётган маълумот мазмуни ўқилмайди.", "Список неполный: для UDP (например, QUIC в браузерах) удалённый адрес не виден, а очень короткие соединения могут не попасть в список. С VPN или прокси может отображаться их адрес. Домен берётся из DNS-кэша Windows и может быть неточным. Содержимое передаваемых данных не читается." } },
 
                 // Traffic tab
                 { "LiveSpeed", new[] { "Hozirgi tezlik", "Ҳозирги тезлик", "Текущая скорость" } },

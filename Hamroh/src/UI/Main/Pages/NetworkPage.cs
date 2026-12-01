@@ -12,7 +12,7 @@ using Hamroh.UI.Main.Sections;
 
 namespace Hamroh.UI.Main.Pages
 {
-    /// <summary>Live speed, traffic history and the monthly data limit.</summary>
+    /// <summary>Live speed, traffic history, the monthly data limit and connections.</summary>
     sealed class NetworkPage : Page
     {
         readonly SettingsStore store;
@@ -22,6 +22,8 @@ namespace Hamroh.UI.Main.Pages
         readonly BarChart chart = new BarChart();
         readonly ChoiceBox range;
         readonly LimitSection limit;
+        readonly ConnectionList connections;
+        readonly RadioButton connectionsTab;
         int selectedRange;
 
         public NetworkPage(SettingsStore store, TrafficLog traffic, UsageHistory history, UiEvents events)
@@ -42,13 +44,18 @@ namespace Hamroh.UI.Main.Pages
                     events.OnRefreshRequested();
                 });
             limit = new LimitSection(new SettingsContext { Store = store, Root = Root, Events = events });
-            Tabs.Wire(Root, "Traffic", "Limit");
+            connections = new ConnectionList(Root);
+            connectionsTab = Find<RadioButton>("TabConnections");
+            // The list is filled right away, not at the next tick
+            connectionsTab.Checked += delegate { events.OnRefreshRequested(); };
+            Tabs.Wire(Root, "Traffic", "Limit", "Connections");
         }
 
         public override void ApplyLanguage()
         {
             range.Refresh();
             limit.ApplyLanguage();
+            connections.ApplyLanguage();
         }
 
         public override void Render(DashboardState state, SystemStats stats)
@@ -61,6 +68,7 @@ namespace Hamroh.UI.Main.Pages
             liveGraph.InvalidateVisual();
             RenderHistory(state.Now);
             RenderLimit(state.Now);
+            if (connectionsTab.IsChecked == true) connections.Refresh(state.Now);
         }
 
         void RenderHistory(DateTime now)

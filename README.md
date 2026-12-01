@@ -72,13 +72,19 @@ It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgr
 
 ### Network traffic and data limit
 
-The **Tarmoq** (Network) page has two tabs:
+The **Tarmoq** (Network) page has three tabs:
 
 - **Trafik** (Traffic): the current speed, today's and this month's totals, and a history chart
   for the last 30 days, 12 weeks or 12 months. Point at a bar to see its download and upload.
 - **Limit**: enter your monthly data plan in GB and the day on which it renews. The tab shows
   the used and remaining amount, the days left and, from the third day of a period, a forecast.
   Downloads and uploads both count. 1 GB is 1024 MB.
+- **Ulanishlar** (Connections): which programs are connected where. It lists the program, the
+  remote address and port, the TCP state, a guessed direction, the domain name when Windows
+  knows it (otherwise the program's path), and when the connection was first seen. Filter it by
+  internet, local, open ports or all, search it, pause it, copy an address or open the
+  program's folder. No administrator rights are needed. The list is read every 2 seconds, only
+  while the tab is open, and it isn't saved.
 - A notification at 80% and 100% of the plan, once per period. You can turn it off.
 
 Traffic from before Hamroh started counting, or while it wasn't running, is missing from these
@@ -230,6 +236,10 @@ The app code has no internet requests, telemetry or automatic updates. Network s
 the adapter counters exposed by the Windows API. To find the adapter that connects to the
 internet, the app only looks up the routing table. No packets are sent.
 
+The connections tab reads the TCP and UDP tables of Windows. Domain names come from the local
+Windows DNS cache; the app doesn't send DNS queries to find them. It never reads the contents
+of network traffic.
+
 Files are stored in `%APPDATA%\Hamroh`:
 
 | File | Contents |
@@ -269,6 +279,12 @@ auto-start path.
   internet-facing adapter, including local network traffic, so totals may differ from your
   provider's figures.
 - The city list is fixed. You can't enter custom coordinates.
+- The connection list is incomplete. Windows doesn't report the remote address of UDP traffic
+  (such as QUIC in browsers), and a connection that opens and closes between two reads is
+  missed. With a VPN or proxy you may see its address instead of the real destination.
+- A domain name is shown only if it is in the Windows DNS cache. Programs with their own DNS
+  resolver don't appear there, and one address can serve many domains.
+- The direction of a connection is a guess based on the program's listening ports.
 - The user interface isn't available in English.
 
 ## Troubleshooting
@@ -326,6 +342,7 @@ The script returns a non-zero exit code if a test fails.
 | `Core\PrayerTests.cs` | Time calculation, current status and reminders |
 | `Core\RamadanTests.cs`, `Core\RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
 | `Infrastructure\StorageTests.cs` | Saving settings and traffic, azan file selection, copying the former app's files |
+| `Infrastructure\ConnectionTests.cs` | Address scopes, connection tracking and filters, finding real local sockets, reading the DNS cache |
 | `Infrastructure\SystemTests.cs` | Load alerts, formatting, system and process measurements |
 | `Infrastructure\NotificationTests.cs` | Toast XML and the notification chime |
 | `UI\UiSmokeTests.cs` | Every window page, the widget and the banner render without errors |
@@ -370,7 +387,8 @@ flowchart TD
 | `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, startup registration, the upgrade from Namoz Monitor |
 | `Core\Prayers` | Astronomical calculation, cities, current status and reminder timing |
 | `Core\Ramadan` | Hijri date and the fasting countdown |
-| `Core\Network` | Traffic periods, the data plan period, its status and alerts |
+| `Core\Network` | Traffic periods, the data plan period, its status and alerts; the connection model, tracking and filters |
+| `Infrastructure\Network` | TCP and UDP tables, program names and paths, the DNS cache |
 | `Core\Configuration`, `Core\Monitoring`, `Core\Notifications` | Settings data; load alerts, graph history and formatting; notification model and interfaces |
 | `Infrastructure\Storage` | File paths, settings and traffic files, safe file writes |
 | `Infrastructure\Monitoring` | CPU, RAM, network and processes |
