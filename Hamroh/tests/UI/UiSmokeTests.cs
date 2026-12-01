@@ -73,6 +73,18 @@ namespace Hamroh.Tests
                         Pump();
                     }
 
+                    // Each settings tab shows its own panel and hides the others
+                    var tabs = new[] { "General", "Prayer", "Notifications" };
+                    foreach (var tab in new[] { "Prayer", "Notifications", "General" })
+                    {
+                        view.Find<RadioButton>("Tab" + tab).IsChecked = true;
+                        window.UpdateLayout();
+                        Pump();
+                        foreach (var other in tabs)
+                            Assert.Equal(other == tab ? Visibility.Visible : Visibility.Collapsed,
+                                view.Find<FrameworkElement>("Panel" + other).Visibility, other);
+                    }
+
                     // The language changes while the app is running; selected values are kept
                     var languageBox = view.Find<ComboBox>("LanguageBox");
                     var cityBox = view.Find<ComboBox>("CityBox");

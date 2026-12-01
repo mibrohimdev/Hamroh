@@ -4,106 +4,123 @@
     <StackPanel Margin="8,10,16,10">
         <TextBlock Text="{DynamicResource L.SettingsTitle}" Style="{DynamicResource PageTitle}"/>
 
-        <Border Style="{DynamicResource CardStyle}">
-            <DockPanel>
-                <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right"/>
-                <TextBlock Text="{DynamicResource L.Language}" VerticalAlignment="Center"/>
-            </DockPanel>
-        </Border>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <RadioButton x:Name="TabGeneral" GroupName="SettingsTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabGeneral}" IsChecked="True"/>
+            <RadioButton x:Name="TabPrayer" GroupName="SettingsTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabPrayer}"/>
+            <RadioButton x:Name="TabNotifications" GroupName="SettingsTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabNotifications}"/>
+        </StackPanel>
 
-        <TextBlock Text="{DynamicResource L.BackgroundGroup}" Style="{DynamicResource Group}"/>
-        <Border Style="{DynamicResource CardStyle}">
-            <StackPanel>
-                <CheckBox x:Name="AutoStartCheck" Content="{DynamicResource L.AutoStart}"/>
-                <CheckBox x:Name="WidgetCheck" Content="{DynamicResource L.Widget}"/>
-                <CheckBox x:Name="BitsCheck" Content="{DynamicResource L.Bits}"/>
-                <DockPanel Margin="0,8,0,2">
-                    <Button x:Name="ExitButton" DockPanel.Dock="Right" Content="{DynamicResource L.ExitApp}"/>
-                    <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
-                               Text="{DynamicResource L.BackgroundNote}"/>
+        <StackPanel x:Name="PanelGeneral">
+            <Border Style="{DynamicResource CardStyle}">
+                <DockPanel>
+                    <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right"/>
+                    <TextBlock Text="{DynamicResource L.Language}" VerticalAlignment="Center"/>
                 </DockPanel>
-            </StackPanel>
-        </Border>
+            </Border>
 
-        <TextBlock Text="{DynamicResource L.PrayerGroup}" Style="{DynamicResource Group}"/>
-        <Border Style="{DynamicResource CardStyle}">
-            <StackPanel>
-                <DockPanel Margin="0,4">
-                    <ComboBox x:Name="CityBox" DockPanel.Dock="Right"/>
-                    <TextBlock Text="{DynamicResource L.CityLabel}" VerticalAlignment="Center"/>
-                </DockPanel>
-                <DockPanel Margin="0,4">
-                    <ComboBox x:Name="MadhabBox" DockPanel.Dock="Right"/>
-                    <TextBlock Text="{DynamicResource L.MadhabLabel}" VerticalAlignment="Center"/>
-                </DockPanel>
-                <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="0,0,0,4"
-                           Text="{DynamicResource L.MadhabNote}"/>
-                <DockPanel Margin="0,4">
-                    <ComboBox x:Name="RemindBox" DockPanel.Dock="Right"/>
-                    <TextBlock Text="{DynamicResource L.RemindLabel}" VerticalAlignment="Center"/>
-                </DockPanel>
-                <CheckBox x:Name="NotifyCheck" Content="{DynamicResource L.PrayerNotifications}"/>
-                <CheckBox x:Name="SoundCheck" Content="{DynamicResource L.NotificationSound}"/>
-                <CheckBox x:Name="ResourceCheck" Content="{DynamicResource L.ResourceAlerts}"/>
-                <Button x:Name="TestButton" Content="{DynamicResource L.TestButton}" HorizontalAlignment="Left" Margin="0,8,0,2"/>
-            </StackPanel>
-        </Border>
-
-        <TextBlock Text="{DynamicResource L.RamadanGroup}" Style="{DynamicResource Group}"/>
-        <Border Style="{DynamicResource CardStyle}">
-            <StackPanel>
-                <CheckBox x:Name="RamadanCheck" Content="{DynamicResource L.RamadanMode}"/>
-                <DockPanel Margin="0,4">
-                    <ComboBox x:Name="SaharBox" DockPanel.Dock="Right"/>
-                    <TextBlock Text="{DynamicResource L.SaharRemindLabel}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
-                </DockPanel>
-                <DockPanel Margin="0,4">
-                    <ComboBox x:Name="HijriBox" DockPanel.Dock="Right"/>
-                    <TextBlock Text="{DynamicResource L.HijriAdjustLabel}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
-                </DockPanel>
-                <TextBlock x:Name="HijriInfo" Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-            </StackPanel>
-        </Border>
-
-        <TextBlock Text="{DynamicResource L.AzanGroup}" Style="{DynamicResource Group}"/>
-        <Border Style="{DynamicResource CardStyle}">
-            <StackPanel>
-                <CheckBox x:Name="AzanCheck" Content="{DynamicResource L.AzanEnabled}"/>
-                <DockPanel Margin="0,5">
-                    <Button x:Name="AzanClear" DockPanel.Dock="Right" Content="✕" Padding="10,5" Margin="6,0,0,0" ToolTip="{DynamicResource L.Clear}"/>
-                    <Button x:Name="AzanPick" DockPanel.Dock="Right" Content="{DynamicResource L.Choose}"/>
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                        <TextBlock Text="{DynamicResource L.AzanFile}"/>
-                        <TextBlock x:Name="AzanName" Style="{DynamicResource Caption}" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </DockPanel>
-                <DockPanel Margin="0,5">
-                    <Button x:Name="FajrClear" DockPanel.Dock="Right" Content="✕" Padding="10,5" Margin="6,0,0,0" ToolTip="{DynamicResource L.Clear}"/>
-                    <Button x:Name="FajrPick" DockPanel.Dock="Right" Content="{DynamicResource L.Choose}"/>
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                        <TextBlock Text="{DynamicResource L.FajrAzanFile}"/>
-                        <TextBlock x:Name="FajrName" Style="{DynamicResource Caption}" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </DockPanel>
-                <CheckBox x:Name="FajrSilentCheck" Content="{DynamicResource L.FajrSilent}"/>
-                <DockPanel Margin="0,5">
-                    <TextBlock x:Name="VolumeText" DockPanel.Dock="Right" Width="42" TextAlignment="Right" VerticalAlignment="Center"/>
-                    <Slider x:Name="VolumeSlider" DockPanel.Dock="Right" Width="220" Minimum="0" Maximum="100"
-                            TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10"
-                            IsMoveToPointEnabled="True" VerticalAlignment="Center"
-                            AutomationProperties.Name="{DynamicResource L.AzanVolume}"/>
-                    <TextBlock Text="{DynamicResource L.AzanVolume}" VerticalAlignment="Center"/>
-                </DockPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,2">
-                    <Button x:Name="AzanTest" Content="{DynamicResource L.AzanListen}"/>
-                    <Button x:Name="AzanStop" Content="{DynamicResource L.Stop}" Margin="8,0,0,0"/>
+            <TextBlock Text="{DynamicResource L.BackgroundGroup}" Style="{DynamicResource Group}"/>
+            <Border Style="{DynamicResource CardStyle}">
+                <StackPanel>
+                    <CheckBox x:Name="AutoStartCheck" Content="{DynamicResource L.AutoStart}"/>
+                    <CheckBox x:Name="WidgetCheck" Content="{DynamicResource L.Widget}"/>
+                    <CheckBox x:Name="BitsCheck" Content="{DynamicResource L.Bits}"/>
+                    <DockPanel Margin="0,8,0,2">
+                        <Button x:Name="ExitButton" DockPanel.Dock="Right" Content="{DynamicResource L.ExitApp}"/>
+                        <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                                   Text="{DynamicResource L.BackgroundNote}"/>
+                    </DockPanel>
                 </StackPanel>
-            </StackPanel>
-        </Border>
+            </Border>
+        </StackPanel>
 
-        <TextBlock Text="{DynamicResource L.OffsetsGroup}" Style="{DynamicResource Group}"/>
-        <Border Style="{DynamicResource CardStyle}">
-            <StackPanel x:Name="OffsetList"/>
-        </Border>
+        <StackPanel x:Name="PanelPrayer" Visibility="Collapsed">
+            <TextBlock Text="{DynamicResource L.PrayerGroup}" Style="{DynamicResource Group}"/>
+            <Border Style="{DynamicResource CardStyle}">
+                <StackPanel>
+                    <DockPanel Margin="0,4">
+                        <ComboBox x:Name="CityBox" DockPanel.Dock="Right"/>
+                        <TextBlock Text="{DynamicResource L.CityLabel}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <ComboBox x:Name="MadhabBox" DockPanel.Dock="Right"/>
+                        <TextBlock Text="{DynamicResource L.MadhabLabel}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="0,0,0,4"
+                               Text="{DynamicResource L.MadhabNote}"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{DynamicResource L.RamadanGroup}" Style="{DynamicResource Group}"/>
+            <Border Style="{DynamicResource CardStyle}">
+                <StackPanel>
+                    <CheckBox x:Name="RamadanCheck" Content="{DynamicResource L.RamadanMode}"/>
+                    <DockPanel Margin="0,4">
+                        <ComboBox x:Name="SaharBox" DockPanel.Dock="Right"/>
+                        <TextBlock Text="{DynamicResource L.SaharRemindLabel}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <ComboBox x:Name="HijriBox" DockPanel.Dock="Right"/>
+                        <TextBlock Text="{DynamicResource L.HijriAdjustLabel}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
+                    </DockPanel>
+                    <TextBlock x:Name="HijriInfo" Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{DynamicResource L.OffsetsGroup}" Style="{DynamicResource Group}"/>
+            <Border Style="{DynamicResource CardStyle}">
+                <StackPanel x:Name="OffsetList"/>
+            </Border>
+        </StackPanel>
+
+        <StackPanel x:Name="PanelNotifications" Visibility="Collapsed">
+            <Border Style="{DynamicResource CardStyle}">
+                <StackPanel>
+                    <DockPanel Margin="0,4">
+                        <ComboBox x:Name="RemindBox" DockPanel.Dock="Right"/>
+                        <TextBlock Text="{DynamicResource L.RemindLabel}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <CheckBox x:Name="NotifyCheck" Content="{DynamicResource L.PrayerNotifications}"/>
+                    <CheckBox x:Name="SoundCheck" Content="{DynamicResource L.NotificationSound}"/>
+                    <CheckBox x:Name="ResourceCheck" Content="{DynamicResource L.ResourceAlerts}"/>
+                    <Button x:Name="TestButton" Content="{DynamicResource L.TestButton}" HorizontalAlignment="Left" Margin="0,8,0,2"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{DynamicResource L.AzanGroup}" Style="{DynamicResource Group}"/>
+            <Border Style="{DynamicResource CardStyle}">
+                <StackPanel>
+                    <CheckBox x:Name="AzanCheck" Content="{DynamicResource L.AzanEnabled}"/>
+                    <DockPanel Margin="0,5">
+                        <Button x:Name="AzanClear" DockPanel.Dock="Right" Content="✕" Padding="10,5" Margin="6,0,0,0" ToolTip="{DynamicResource L.Clear}"/>
+                        <Button x:Name="AzanPick" DockPanel.Dock="Right" Content="{DynamicResource L.Choose}"/>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="{DynamicResource L.AzanFile}"/>
+                            <TextBlock x:Name="AzanName" Style="{DynamicResource Caption}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Margin="0,5">
+                        <Button x:Name="FajrClear" DockPanel.Dock="Right" Content="✕" Padding="10,5" Margin="6,0,0,0" ToolTip="{DynamicResource L.Clear}"/>
+                        <Button x:Name="FajrPick" DockPanel.Dock="Right" Content="{DynamicResource L.Choose}"/>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="{DynamicResource L.FajrAzanFile}"/>
+                            <TextBlock x:Name="FajrName" Style="{DynamicResource Caption}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <CheckBox x:Name="FajrSilentCheck" Content="{DynamicResource L.FajrSilent}"/>
+                    <DockPanel Margin="0,5">
+                        <TextBlock x:Name="VolumeText" DockPanel.Dock="Right" Width="42" TextAlignment="Right" VerticalAlignment="Center"/>
+                        <Slider x:Name="VolumeSlider" DockPanel.Dock="Right" Width="220" Minimum="0" Maximum="100"
+                                TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10"
+                                IsMoveToPointEnabled="True" VerticalAlignment="Center"
+                                AutomationProperties.Name="{DynamicResource L.AzanVolume}"/>
+                        <TextBlock Text="{DynamicResource L.AzanVolume}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,2">
+                        <Button x:Name="AzanTest" Content="{DynamicResource L.AzanListen}"/>
+                        <Button x:Name="AzanStop" Content="{DynamicResource L.Stop}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
     </StackPanel>
 </ScrollViewer>

@@ -163,7 +163,8 @@ The window has three pages: **Asosiy** (Home), **Tizim** (System) and **Sozlama*
 | Stop the azan | Tray or widget menu → **Azonni to'xtatish** (Stop azan), or **To'xtatish** (Stop) in settings |
 | Quit the app | Tray or widget menu → **Chiqish** (Exit), or **Dasturdan chiqish** (Quit app) in settings |
 
-In settings you can choose the language, city, madhab (Hanafi or Shafi'i), reminder time, notification and azan options, time
+Settings are grouped into three tabs: **Umumiy** (General), **Namoz** (Prayer) and
+**Bildirishnoma** (Notifications). In settings you can choose the language, city, madhab (Hanafi or Shafi'i), reminder time, notification and azan options, time
 adjustments, auto-start, the widget and the speed unit (KB/s or Mbit/s).
 Changes are saved immediately.
 
@@ -366,8 +367,9 @@ flowchart TD
 
 | To add | Do this |
 |---|---|
+| Tabs on a page | Name the buttons `TabX` and their panels `PanelX`, then call `Tabs.Wire` |
 | A setting | Add a field to `Settings`, a line to the table in `SettingsFormat`, and a control to a settings section |
-| A settings group | Derive from `SettingsSection`, add its XAML to `SettingsPage.xaml` and register it in `SettingsPage` |
+| A settings group | Derive from `SettingsSection`, add its XAML to a tab panel in `SettingsPage.xaml` and register it in `SettingsPage` |
 | A page | Derive from `Page`, add its XAML and a menu button in `MainWindow.xaml`, and register it in `MainView` |
 | A text | Add a key with all three languages to the matching `L.Texts.*.cs` file |
 

@@ -25,6 +25,7 @@ namespace Hamroh.UI.Main.Pages
                 new AzanSection(context),
                 new OffsetsSection(context)
             };
+            Tabs.Wire(Root, "General", "Prayer", "Notifications");
         }
 
         public override void ApplyLanguage()
