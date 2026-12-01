@@ -26,5 +26,10 @@ namespace Hamroh.Core.Configuration
         public int SaharRemind = 45;        // sahar wake-up, minutes before Fajr; 0: off
         public int HijriOffset = 0;         // Hijri date adjustment in days
         public int AzanVolume = 50;         // percent; 50 is the MediaPlayer default
+        public double LimitGb = 0;          // monthly data plan; 0: no limit
+        public int LimitStartDay = 1;       // day of the month on which the plan renews
+        public bool LimitAlerts = true;     // has an effect only when a limit is set
+        public string LimitAlertCycle = ""; // the period of the last announced threshold
+        public int LimitAlertLevel = 0;     // that threshold: 0, 80 or 100
     }
 }

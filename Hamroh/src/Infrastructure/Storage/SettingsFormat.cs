@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using Hamroh.Core.Configuration;
 using Hamroh.Core.Prayers;
@@ -45,7 +46,13 @@ namespace Hamroh.Infrastructure.Storage
             Number("HijriOffset", s => s.HijriOffset,
                 (s, v) => s.HijriOffset = Math.Max(-Hijri.MaxOffset, Math.Min(Hijri.MaxOffset, v))),
             // A broken value keeps the default instead of muting the azan
-            Of("AzanVolume", s => s.AzanVolume, ReadVolume)
+            Of("AzanVolume", s => s.AzanVolume, ReadVolume),
+            Of("LimitGb", s => s.LimitGb.ToString(CultureInfo.InvariantCulture), ReadLimit),
+            Number("LimitStartDay", s => s.LimitStartDay,
+                (s, v) => s.LimitStartDay = Math.Max(1, Math.Min(31, v))),
+            Flag("LimitAlerts", s => s.LimitAlerts, (s, v) => s.LimitAlerts = v),
+            Text("LimitAlertCycle", s => s.LimitAlertCycle, (s, v) => s.LimitAlertCycle = v),
+            Number("LimitAlertLevel", s => s.LimitAlertLevel, (s, v) => s.LimitAlertLevel = v)
         };
 
         static Field Of(string key, Func<Settings, object> get, Action<Settings, string> set)
@@ -84,6 +91,13 @@ namespace Hamroh.Infrastructure.Storage
         {
             int volume;
             if (int.TryParse(value, out volume)) settings.AzanVolume = Math.Max(0, Math.Min(100, volume));
+        }
+
+        static void ReadLimit(Settings settings, string value)
+        {
+            double gb;
+            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out gb) && gb > 0 && gb <= 100000)
+                settings.LimitGb = gb;
         }
 
         /// <summary>Unknown keys and broken lines are skipped.</summary>

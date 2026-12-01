@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Hamroh.Core.Configuration;
 using Hamroh.Core.Monitoring;
+using Hamroh.Core.Network;
 using Hamroh.Core.Notifications;
 using Hamroh.Core.Prayers;
 using Hamroh.Core.Ramadan;
@@ -187,6 +188,22 @@ namespace Hamroh.App
             if (resources.Observe(now, stats.Cpu, stats.RamPercent, Settings.ResourceAlerts))
                 notifier.Show(new Notification(L.T("HighLoad"),
                     "CPU " + stats.Cpu.ToString("0") + "% · RAM " + stats.RamPercent.ToString("0") + "%", Settings.Sound));
+
+            CheckDataLimit(now);
+        }
+
+        void CheckDataLimit(DateTime now)
+        {
+            if (Settings.LimitGb <= 0) return;
+            var status = LimitStatus.Compute(traffic.Day, now, Settings.LimitStartDay, Settings.LimitGb);
+            bool changed;
+            int level = LimitWatcher.Observe(status, Settings, out changed);
+            if (changed) store.Save();
+            if (level == 0) return;
+            string title = L.T(level == LimitWatcher.Reached ? "LimitReachedTitle" : "LimitWarningTitle");
+            string body = L.F("LimitUsed", ByteFormat.Size(status.Used), ByteFormat.Size(status.Limit),
+                Math.Floor(status.Percent).ToString("0"));
+            notifier.Show(new Notification(title, body, Settings.Sound) { Stay = level == LimitWatcher.Reached });
         }
 
         void TestNotification()

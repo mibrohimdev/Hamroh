@@ -70,6 +70,20 @@ It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgr
 - An optional alert when CPU or RAM stays at 90% or higher for about 30 seconds,
   with at least 10 minutes between alerts. It is off by default.
 
+### Network traffic and data limit
+
+The **Tarmoq** (Network) page has two tabs:
+
+- **Trafik** (Traffic): the current speed, today's and this month's totals, and a history chart
+  for the last 30 days, 12 weeks or 12 months. Point at a bar to see its download and upload.
+- **Limit**: enter your monthly data plan in GB and the day on which it renews. The tab shows
+  the used and remaining amount, the days left and, from the third day of a period, a forecast.
+  Downloads and uploads both count. 1 GB is 1024 MB.
+- A notification at 80% and 100% of the plan, once per period. You can turn it off.
+
+Traffic from before Hamroh started counting, or while it wasn't running, is missing from these
+numbers, so keep a margin below your provider's limit.
+
 ### Windows integration
 
 - Light and dark mode and the system accent color. Windows build 22621 or newer also gets
@@ -152,7 +166,8 @@ Once Hamroh works, you can delete the old app files and the `%APPDATA%\NamozMoni
 ## Usage
 
 Closing the window **doesn't quit** the app. It keeps running in the background.
-The window has three pages: **Asosiy** (Home), **Tizim** (System) and **Sozlama** (Settings).
+The window has four pages: **Asosiy** (Home), **Tarmoq** (Network), **Tizim** (System) and
+**Sozlama** (Settings).
 
 | Action | How to do it |
 |---|---|
@@ -307,6 +322,7 @@ The script returns a non-zero exit code if a test fails.
 | File (`Hamroh\tests`) | Coverage |
 |---|---|
 | `App\PrayerAnnouncerTests.cs` | Which notification and azan a due prayer event produces |
+| `Core\TrafficTests.cs` | Traffic history periods, the data plan period, forecast and alerts |
 | `Core\PrayerTests.cs` | Time calculation, current status and reminders |
 | `Core\RamadanTests.cs`, `Core\RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
 | `Infrastructure\StorageTests.cs` | Saving settings and traffic, azan file selection, copying the former app's files |
@@ -327,7 +343,7 @@ The code is split into layers. A layer only uses the layers listed in its row.
 
 | Folder (`Hamroh\src`) | Responsibility | May use |
 |---|---|---|
-| `Core` | Prayer times, Ramadan, settings data, load alerts and the notification interfaces. No windows, files or registry | Nothing else |
+| `Core` | Prayer times, Ramadan, settings data, traffic and data limit rules, load alerts and the notification interfaces. No windows, files or registry | Nothing else |
 | `Localization` | UI and notification texts in all three languages | `Core` |
 | `Infrastructure` | Files, Windows API, registry, audio and Windows toasts | `Core`, `Localization` |
 | `UI` | Main window, taskbar widget, tray icon, banners, charts and theme | The layers above |
@@ -346,7 +362,7 @@ flowchart TD
     AppController --> Monitoring["SystemStats, TrafficLog, ResourceWatcher"]
     AppController --> SettingsStore
     AppController --> UI["MainView, WidgetHost, TrayIcon"]
-    UI --> Pages["HomePage, SystemPage, SettingsPage"]
+    UI --> Pages["HomePage, NetworkPage, SystemPage, SettingsPage"]
 ```
 
 | Folder | Contents |
@@ -354,6 +370,7 @@ flowchart TD
 | `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, startup registration, the upgrade from Namoz Monitor |
 | `Core\Prayers` | Astronomical calculation, cities, current status and reminder timing |
 | `Core\Ramadan` | Hijri date and the fasting countdown |
+| `Core\Network` | Traffic periods, the data plan period, its status and alerts |
 | `Core\Configuration`, `Core\Monitoring`, `Core\Notifications` | Settings data; load alerts, graph history and formatting; notification model and interfaces |
 | `Infrastructure\Storage` | File paths, settings and traffic files, safe file writes |
 | `Infrastructure\Monitoring` | CPU, RAM, network and processes |

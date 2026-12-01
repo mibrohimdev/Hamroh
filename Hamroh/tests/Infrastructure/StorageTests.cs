@@ -10,6 +10,34 @@ namespace Hamroh.Tests
     static class StorageTests
     {
         [Test]
+        static void DataLimitSettingsSurviveSaveAndLoad()
+        {
+            using (var temp = new TempFolder())
+            {
+                string path = temp.File("settings.txt");
+                var store = new SettingsStore(path);
+                store.Settings.LimitGb = 37.5;
+                store.Settings.LimitStartDay = 15;
+                store.Settings.LimitAlerts = false;
+                store.Settings.LimitAlertCycle = "2026-11-15";
+                store.Settings.LimitAlertLevel = 80;
+                store.Save();
+
+                var loaded = new SettingsStore(path).Settings;
+                Assert.Equal(37.5, loaded.LimitGb);
+                Assert.Equal(15, loaded.LimitStartDay);
+                Assert.Equal(false, loaded.LimitAlerts);
+                Assert.Equal("2026-11-15", loaded.LimitAlertCycle);
+                Assert.Equal(80, loaded.LimitAlertLevel);
+
+                File.WriteAllText(path, "LimitGb=abc\nLimitStartDay=99");
+                var broken = new SettingsStore(path).Settings;
+                Assert.Equal(0.0, broken.LimitGb);
+                Assert.Equal(31, broken.LimitStartDay);
+            }
+        }
+
+        [Test]
         static void FormerAppFilesAreCopiedOnceAndKept()
         {
             using (var temp = new TempFolder())

@@ -34,6 +34,7 @@ namespace Hamroh.UI.Main
             pages = new Pages.Page[]
             {
                 new HomePage(store.Settings, traffic, history),
+                new NetworkPage(store, traffic, history, Events),
                 systemPage = new SystemPage(store.Settings, traffic, history, Events),
                 settingsPage = new SettingsPage(store, Events)
             };

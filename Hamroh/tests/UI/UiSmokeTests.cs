@@ -61,7 +61,7 @@ namespace Hamroh.Tests
                     stats.Sample();
                     view.PushHistory(stats);
 
-                    foreach (var page in new[] { "NavHome", "NavSystem", "NavSettings" })
+                    foreach (var page in new[] { "NavHome", "NavNetwork", "NavSystem", "NavSettings" })
                     {
                         ((RadioButton)window.FindName(page)).IsChecked = true;
                         view.Render(new DashboardState { Now = now, Today = scheduler.Today, Status = status }, stats);
@@ -83,6 +83,24 @@ namespace Hamroh.Tests
                         foreach (var other in tabs)
                             Assert.Equal(other == tab ? Visibility.Visible : Visibility.Collapsed,
                                 view.Find<FrameworkElement>("Panel" + other).Visibility, other);
+                    }
+
+                    // The network page: every chart range renders, with and without a limit
+                    view.Find<RadioButton>("NavNetwork").IsChecked = true;
+                    var state = new DashboardState { Now = now, Today = scheduler.Today, Status = status };
+                    foreach (var gb in new[] { 0.0, 50.0 })
+                    {
+                        settings.LimitGb = gb;
+                        view.Find<RadioButton>(gb > 0 ? "TabLimit" : "TabTraffic").IsChecked = true;
+                        for (int i = 0; i < 3; i++)
+                        {
+                            view.Find<ComboBox>("RangeBox").SelectedIndex = i;
+                            view.Render(state, stats);
+                            window.UpdateLayout();
+                            Pump();
+                        }
+                        Assert.Equal(gb > 0 ? Visibility.Visible : Visibility.Collapsed,
+                            view.Find<ProgressBar>("LimitBar").Visibility, "limit bar");
                     }
 
                     // The language changes while the app is running; selected values are kept

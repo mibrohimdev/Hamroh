@@ -3,14 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Hamroh.Core.Network;
 
 namespace Hamroh.Infrastructure.Storage
 {
-    public struct Traffic
-    {
-        public long Down, Up;
-    }
-
     /// <summary>
     /// Daily internet traffic. Only traffic while the app is running is counted.
     /// Written to disk once a minute and when the app exits.
