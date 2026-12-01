@@ -17,6 +17,8 @@ namespace Hamroh.Core.Network
         /// <summary>An IP address, or the full path of a program.</summary>
         public string Target;
         public BlockDirection Direction;
+        /// <summary>DateTime.MinValue when unknown.</summary>
+        public DateTime Added;
 
         /// <param name="direction">One direction: In or Out.</param>
         public string RuleName(BlockDirection direction)

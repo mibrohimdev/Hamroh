@@ -20,12 +20,13 @@ namespace Hamroh.UI.Main.Pages
             {
                 new LanguageSection(context),
                 background = new BackgroundSection(context),
+                new MenuSection(context),
                 new PrayerSection(context),
                 ramadan = new RamadanSection(context),
                 new AzanSection(context),
                 new OffsetsSection(context)
             };
-            Tabs.Wire(Root, "General", "Prayer", "Notifications");
+            Tabs.Wire(Root, "General", "Prayer", "Notifications", "Widget");
         }
 
         public override void ApplyLanguage()

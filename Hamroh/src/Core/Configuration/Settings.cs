@@ -35,5 +35,8 @@ namespace Hamroh.Core.Configuration
         public bool ConnectionHistory = false;
         public int HistoryDays = 7;         // 7 or 30
         public bool NewProgramAlerts = false;
+        // What is hidden in the main window; hidden pages keep working in the background
+        public bool HidePrayers, HidePlans, HideNetwork, HideSystem;
+        public bool HideHomePlans, HideHomeSystem;
     }
 }

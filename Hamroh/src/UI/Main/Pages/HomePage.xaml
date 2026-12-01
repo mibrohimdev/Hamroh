@@ -41,7 +41,17 @@
 
         <UniformGrid x:Name="PrayerList" Rows="1" Margin="-3,0,-3,10"/>
 
-        <Grid>
+        <Border x:Name="PlansCard" Style="{DynamicResource CardStyle}" Padding="16,9" Margin="0,0,0,10">
+            <DockPanel>
+                <Button x:Name="HomeAddButton" DockPanel.Dock="Right" Content="{DynamicResource L.AddReminder}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="HomePlansTitle" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="HomePlansList" Style="{DynamicResource Caption}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid x:Name="SystemCards">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="150"/>
                 <ColumnDefinition Width="8"/>

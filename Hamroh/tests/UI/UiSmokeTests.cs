@@ -54,7 +54,8 @@ namespace Hamroh.Tests
                 });
                 var planner = new Hamroh.Core.Reminders.Planner();
                 var view = new MainView(store, new TrafficLog(temp.File("traffic.txt")), connectionHistory,
-                    planner, new PrayerScheduler(settings, d => 5.0).TimesFor);
+                    planner, new PrayerScheduler(settings, d => 5.0).TimesFor,
+                    new Hamroh.Core.Network.TrustedPrograms());
 
                 var window = view.Window;
                 TaskbarWidget widget = null;
@@ -87,8 +88,8 @@ namespace Hamroh.Tests
                     }
 
                     // Each settings tab shows its own panel and hides the others
-                    var tabs = new[] { "General", "Prayer", "Notifications" };
-                    foreach (var tab in new[] { "Prayer", "Notifications", "General" })
+                    var tabs = new[] { "General", "Prayer", "Notifications", "Widget" };
+                    foreach (var tab in new[] { "Prayer", "Notifications", "Widget", "General" })
                     {
                         view.Find<RadioButton>("Tab" + tab).IsChecked = true;
                         window.UpdateLayout();
@@ -236,6 +237,38 @@ namespace Hamroh.Tests
                     Assert.True(view.Find<RadioButton>("NavPlans").IsChecked == true, "rejalarga o'tmadi");
                     Assert.Equal("05." + next.ToString("MM.yyyy"), view.Find<TextBox>("ReminderDateBox").Text);
                     Click(view.Find<Button>("CancelReminderButton"));
+
+                    // A hidden section leaves the menu, and opening it falls back to the home page
+                    view.Find<CheckBox>("ShowNetworkCheck").IsChecked = false;
+                    Assert.Equal(Visibility.Collapsed, view.Find<RadioButton>("NavNetwork").Visibility, "menyu");
+                    view.Open("NavNetwork");
+                    Assert.True(view.Find<RadioButton>("NavHome").IsChecked == true, "asosiyga qaytmadi");
+                    view.Find<CheckBox>("ShowNetworkCheck").IsChecked = true;
+                    Assert.Equal(Visibility.Visible, view.Find<RadioButton>("NavNetwork").Visibility, "menyu");
+
+                    // The home page: today's plans, hiding cards, and starting a reminder
+                    settings.LimitGb = 1;
+                    view.Render(new DashboardState { Now = DateTime.Now, Today = scheduler.Today, Status = status }, stats);
+                    Assert.True(view.Find<TextBlock>("TrafficText").Text.Contains("%"), "paket qatori");
+                    Assert.Equal(Visibility.Visible, view.Find<Border>("PlansCard").Visibility, "rejalar kartasi");
+                    settings.HideHomePlans = settings.HideHomeSystem = true;
+                    view.Render(new DashboardState { Now = DateTime.Now, Today = scheduler.Today, Status = status }, stats);
+                    Assert.Equal(Visibility.Collapsed, view.Find<Border>("PlansCard").Visibility, "yashirilmadi");
+                    Assert.Equal(Visibility.Collapsed, view.Find<Grid>("SystemCards").Visibility, "yashirilmadi");
+                    settings.HideHomePlans = settings.HideHomeSystem = false;
+                    Click(view.Find<Button>("HomeAddButton"));
+                    Assert.True(view.Find<RadioButton>("NavPlans").IsChecked == true, "rejalarga o'tmadi");
+                    Click(view.Find<Button>("CancelReminderButton"));
+
+                    // Both system tabs render
+                    view.Open("NavSystem");
+                    foreach (var tab in new[] { "TabApps", "TabIndicators" })
+                    {
+                        view.Find<RadioButton>(tab).IsChecked = true;
+                        view.Render(new DashboardState { Now = DateTime.Now, Today = scheduler.Today, Status = status }, stats);
+                        window.UpdateLayout();
+                        Pump();
+                    }
 
                     // The language changes while the app is running; selected values are kept
                     var languageBox = view.Find<ComboBox>("LanguageBox");

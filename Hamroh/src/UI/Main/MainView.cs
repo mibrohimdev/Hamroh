@@ -24,11 +24,12 @@ namespace Hamroh.UI.Main
         readonly UsageHistory history = new UsageHistory();
         readonly SystemPage systemPage;
         readonly PlansPage plansPage;
+        readonly Hamroh.Core.Configuration.Settings settings;
         readonly SettingsPage settingsPage;
         readonly Pages.Page[] pages;
 
         public MainView(SettingsStore store, TrafficLog traffic, ConnectionHistory connections, Planner planner,
-            Func<DateTime, DateTime[]> prayerTimes)
+            Func<DateTime, DateTime[]> prayerTimes, TrustedPrograms trusted)
         {
             L.Language = store.Settings.Language;
             Window = XamlResources.Load<Window>("MainWindow.xaml");
@@ -37,10 +38,10 @@ namespace Hamroh.UI.Main
 
             pages = new Pages.Page[]
             {
-                new HomePage(store.Settings, traffic, history),
+                new HomePage(store.Settings, traffic, history, planner, prayerTimes, Events),
                 new PrayersPage(store.Settings, prayerTimes, Events),
                 plansPage = new PlansPage(planner, prayerTimes),
-                new NetworkPage(store, traffic, history, connections, Events),
+                new NetworkPage(store, traffic, history, connections, trusted, Events),
                 systemPage = new SystemPage(store.Settings, traffic, history, Events),
                 settingsPage = new SettingsPage(store, Events)
             };
@@ -51,6 +52,10 @@ namespace Hamroh.UI.Main
                 ((RadioButton)Window.FindName(plansPage.NavButton)).IsChecked = true;
                 plansPage.NewReminder(date);
             };
+
+            this.settings = store.Settings;
+            Events.SettingsChanged += ApplySections;
+            ApplySections();
 
             // Subscribed first, so that the texts are already translated when others react
             Events.LanguageChanged += ApplyLanguage;
@@ -73,6 +78,27 @@ namespace Hamroh.UI.Main
                     Events.OnRefreshRequested();
                 };
             }
+        }
+
+        void ApplySections()
+        {
+            Show("NavPrayers", !settings.HidePrayers);
+            Show("NavPlans", !settings.HidePlans);
+            Show("NavNetwork", !settings.HideNetwork);
+            Show("NavSystem", !settings.HideSystem);
+        }
+
+        void Show(string navButton, bool visible)
+        {
+            ((RadioButton)Window.FindName(navButton)).Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Switches to a page by its menu button; the home page if that one is hidden.</summary>
+        public void Open(string navButton)
+        {
+            var button = (RadioButton)Window.FindName(navButton);
+            if (button.Visibility != Visibility.Visible) button = (RadioButton)Window.FindName("NavHome");
+            button.IsChecked = true;
         }
 
         /// <summary>Switches all text to the current language without restarting the app.</summary>

@@ -23,9 +23,44 @@ namespace Hamroh.Infrastructure.Network
             return Activator.CreateInstance(Type.GetTypeFromProgID(progId, true));
         }
 
+        const string DescriptionStart = "Added by Hamroh on ", DateFormat = "yyyy-MM-dd HH:mm";
+
         public List<string> RuleNames()
         {
-            var names = new List<string>();
+            return new List<string>(Rules().Keys);
+        }
+
+        /// <summary>The blocks with the dates they were added.</summary>
+        public List<Block> Blocks()
+        {
+            var rules = Rules();
+            var blocks = Block.FromRuleNames(rules.Keys);
+            foreach (var block in blocks)
+                foreach (var direction in new[] { BlockDirection.In, BlockDirection.Out })
+                {
+                    string description;
+                    if (!rules.TryGetValue(block.RuleName(direction), out description)) continue;
+                    DateTime added = AddedAt(description);
+                    if (added > block.Added) block.Added = added;
+                }
+            return blocks;
+        }
+
+        /// <summary>DateTime.MinValue if the description was changed or is missing.</summary>
+        public static DateTime AddedAt(string description)
+        {
+            DateTime added;
+            return description != null && description.StartsWith(DescriptionStart, StringComparison.Ordinal) &&
+                   DateTime.TryParseExact(description.Substring(DescriptionStart.Length), DateFormat,
+                       CultureInfo.InvariantCulture, DateTimeStyles.None, out added)
+                ? added
+                : DateTime.MinValue;
+        }
+
+        /// <summary>The app's own rules: name and description.</summary>
+        Dictionary<string, string> Rules()
+        {
+            var found = new Dictionary<string, string>();
             dynamic policy = Create("HNetCfg.FwPolicy2");
             foreach (dynamic rule in policy.Rules)
             {
@@ -33,9 +68,9 @@ namespace Hamroh.Infrastructure.Network
                 // Both marks must match, so another program's rule is never taken for ours
                 if (name != null && name.StartsWith(Block.RulePrefix, StringComparison.Ordinal) &&
                     (rule.Grouping as string) == Group)
-                    names.Add(name);
+                    found[name] = rule.Description as string;
             }
-            return names;
+            return found;
         }
 
         /// <summary>False if the firewall is off for a network profile that is in use.</summary>
@@ -56,8 +91,7 @@ namespace Hamroh.Infrastructure.Network
         {
             dynamic rule = Create("HNetCfg.FWRule");
             rule.Name = block.RuleName(direction);
-            rule.Description = "Added by Hamroh on " +
-                DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            rule.Description = DescriptionStart + DateTime.Now.ToString(DateFormat, CultureInfo.InvariantCulture);
             rule.Grouping = Group;
             rule.Protocol = AnyProtocol;
             if (block.Program) rule.ApplicationName = block.Target;

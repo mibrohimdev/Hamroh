@@ -84,10 +84,11 @@
                                  AutomationProperties.Name="{DynamicResource L.SearchHint}"/>
                     </DockPanel>
                     <TextBlock Style="{DynamicResource Caption}" Margin="0,-4,0,6" Text="{DynamicResource L.SearchHint}"/>
-                    <CheckBox x:Name="PauseCheck" Content="{DynamicResource L.PauseList}" Margin="0,0,0,6"/>
+                    <CheckBox x:Name="PauseCheck" Content="{DynamicResource L.PauseList}" Margin="0,0,0,2"/>
+                    <CheckBox x:Name="HideTrustedCheck" Content="{DynamicResource L.HideTrusted}" Margin="0,2,0,6"/>
 
                     <!-- A fixed height keeps the list virtualized: only visible rows are built -->
-                    <ListBox x:Name="ConnectionRows" Height="220">
+                    <ListBox x:Name="ConnectionRows" Height="190">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel>
@@ -108,6 +109,7 @@
                     <DockPanel Margin="0,8,0,0">
                         <Button x:Name="OpenFileButton" DockPanel.Dock="Right" Content="{DynamicResource L.OpenFileFolder}" Margin="8,0,0,0"/>
                         <Button x:Name="CopyIpButton" DockPanel.Dock="Right" Content="{DynamicResource L.CopyAddress}"/>
+                        <Button x:Name="TrustButton" DockPanel.Dock="Right" Margin="0,0,8,0"/>
                         <TextBlock x:Name="ConnectionCount" VerticalAlignment="Center"/>
                     </DockPanel>
                     <DockPanel Margin="0,8,0,0" LastChildFill="False">

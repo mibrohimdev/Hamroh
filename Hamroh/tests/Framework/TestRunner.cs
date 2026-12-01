@@ -46,6 +46,10 @@ namespace Hamroh.Tests
         {
             Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
             int passed = 0, failed = 0;
+            // Some tests cause errors on purpose; they must not reach the user's log
+            using (var logs = new TempFolder())
+            {
+            Hamroh.Infrastructure.Diagnostics.ErrorLog.Folder = logs.File("");
             foreach (var type in Assembly.GetExecutingAssembly().GetTypes())
             {
                 foreach (var method in type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
@@ -63,6 +67,7 @@ namespace Hamroh.Tests
                         Console.WriteLine("  XATO  " + type.Name + "." + method.Name + ": " + ex.InnerException.Message);
                     }
                 }
+            }
             }
             Console.WriteLine();
             Console.WriteLine("O'tdi: " + passed + ", xato: " + failed);

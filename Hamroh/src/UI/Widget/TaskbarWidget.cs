@@ -25,7 +25,8 @@ namespace Hamroh.UI.Widget
         int offsetAtPress;
         bool? appliedDark;
 
-        public event Action Clicked;
+        public event Action<WidgetPart> Clicked;
+        WidgetPart pressedPart;
 
         public TaskbarWidget(SettingsStore store)
         {
@@ -58,6 +59,8 @@ namespace Hamroh.UI.Widget
         void OnPress(object sender, MouseButtonEventArgs e)
         {
             pressed = true;
+            // Read now: with the mouse captured, the release no longer tells where it happened
+            pressedPart = content.PartOf(e.OriginalSource);
             dragging = false;
             pressPoint = PointToScreen(e.GetPosition(this));
             offsetAtPress = store.Settings.WidgetOffset;
@@ -80,7 +83,7 @@ namespace Hamroh.UI.Widget
             pressed = false;
             content.ReleaseMouseCapture();
             if (dragging) store.Save();
-            else if (Clicked != null) Clicked();
+            else if (Clicked != null) Clicked(pressedPart);
         }
 
         public void SetValues(WidgetValues values)

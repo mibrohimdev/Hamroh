@@ -17,6 +17,7 @@ namespace Hamroh.UI.Main.Pages
         readonly UsageHistory history;
         readonly AreaGraph cpuGraph, ramGraph, netGraph;
         readonly ProcessTable processes;
+        readonly RadioButton appsTab;
 
         public SystemPage(Settings settings, TrafficLog traffic, UsageHistory history, UiEvents events)
             : base("SystemPage.xaml", "NavSystem")
@@ -33,6 +34,9 @@ namespace Hamroh.UI.Main.Pages
             Find<Border>("NetGraph").Child = netGraph;
             processes = new ProcessTable(Find<StackPanel>("ProcessList"), Find<ComboBox>("SortBox"),
                 events.OnRefreshRequested);
+            appsTab = Find<RadioButton>("TabApps");
+            appsTab.Checked += delegate { events.OnRefreshRequested(); };
+            Tabs.Wire(Root, "Indicators", "Apps");
         }
 
         public override void ApplyLanguage()
@@ -49,7 +53,8 @@ namespace Hamroh.UI.Main.Pages
                 L.T("Peak") + ": ↓ " + Speed(history.Down.Max) + " · ↑ " + Speed(history.Up.Max) +
                 "\n" + L.T("Today") + ": " + DisplayText.Traffic(traffic.Day(state.Now)) +
                 "\n" + L.T("ThisMonth") + ": " + DisplayText.Traffic(traffic.Month(state.Now));
-            processes.Render();
+            // Processes are sampled only while their tab is open
+            if (appsTab.IsChecked == true) processes.Render();
             cpuGraph.InvalidateVisual();
             ramGraph.InvalidateVisual();
             netGraph.InvalidateVisual();

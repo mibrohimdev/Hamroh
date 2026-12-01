@@ -72,7 +72,7 @@ namespace Hamroh.UI.Main.Pages
                 bool on = true;
                 try
                 {
-                    found = Block.FromRuleNames(new WindowsFirewall().RuleNames());
+                    found = new WindowsFirewall().Blocks();
                     on = WindowsFirewall.Enabled;
                 }
                 // For example, the firewall service is off or managed by other software
@@ -101,7 +101,9 @@ namespace Hamroh.UI.Main.Pages
                 foreach (var block in blocks)
                 {
                     var row = new BlockedRow(block,
-                        L.T(block.Program ? "KindProgram" : "KindIp") + " · " + L.T("Direction" + block.Direction));
+                        L.T(block.Program ? "KindProgram" : "KindIp") + " · " + L.T("Direction" + block.Direction) +
+                        (block.Added == DateTime.MinValue ? ""
+                            : " · " + L.F("BlockedOn", ReminderText.DayAndTime(block.Added))));
                     list.Items.Add(row);
                     if (selected != null && selected.Target == row.Target) list.SelectedItem = row;
                 }

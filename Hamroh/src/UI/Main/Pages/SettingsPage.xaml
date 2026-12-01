@@ -8,6 +8,7 @@
             <RadioButton x:Name="TabGeneral" GroupName="SettingsTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabGeneral}" IsChecked="True"/>
             <RadioButton x:Name="TabPrayer" GroupName="SettingsTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabPrayer}"/>
             <RadioButton x:Name="TabNotifications" GroupName="SettingsTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabNotifications}"/>
+            <RadioButton x:Name="TabWidget" GroupName="SettingsTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabWidget}"/>
         </StackPanel>
 
         <StackPanel x:Name="PanelGeneral">
@@ -22,13 +23,24 @@
             <Border Style="{DynamicResource CardStyle}">
                 <StackPanel>
                     <CheckBox x:Name="AutoStartCheck" Content="{DynamicResource L.AutoStart}"/>
-                    <CheckBox x:Name="WidgetCheck" Content="{DynamicResource L.Widget}"/>
-                    <CheckBox x:Name="BitsCheck" Content="{DynamicResource L.Bits}"/>
                     <DockPanel Margin="0,8,0,2">
                         <Button x:Name="ExitButton" DockPanel.Dock="Right" Content="{DynamicResource L.ExitApp}"/>
                         <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                                    Text="{DynamicResource L.BackgroundNote}"/>
                     </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{DynamicResource L.SectionsGroup}" Style="{DynamicResource Group}"/>
+            <Border Style="{DynamicResource CardStyle}">
+                <StackPanel>
+                    <CheckBox x:Name="ShowPrayersCheck" Content="{DynamicResource L.NavPrayers}"/>
+                    <CheckBox x:Name="ShowPlansCheck" Content="{DynamicResource L.NavPlans}"/>
+                    <CheckBox x:Name="ShowNetworkCheck" Content="{DynamicResource L.NavNetwork}"/>
+                    <CheckBox x:Name="ShowSystemCheck" Content="{DynamicResource L.NavSystem}"/>
+                    <CheckBox x:Name="ShowHomePlansCheck" Content="{DynamicResource L.ShowHomePlans}"/>
+                    <CheckBox x:Name="ShowHomeSystemCheck" Content="{DynamicResource L.ShowHomeSystem}"/>
+                    <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" Text="{DynamicResource L.SectionsNote}"/>
                 </StackPanel>
             </Border>
         </StackPanel>
@@ -119,6 +131,16 @@
                         <Button x:Name="AzanTest" Content="{DynamicResource L.AzanListen}"/>
                         <Button x:Name="AzanStop" Content="{DynamicResource L.Stop}" Margin="8,0,0,0"/>
                     </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <StackPanel x:Name="PanelWidget" Visibility="Collapsed">
+            <Border Style="{DynamicResource CardStyle}">
+                <StackPanel>
+                    <CheckBox x:Name="WidgetCheck" Content="{DynamicResource L.Widget}"/>
+                    <CheckBox x:Name="BitsCheck" Content="{DynamicResource L.Bits}"/>
+                    <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" Text="{DynamicResource L.WidgetNote}"/>
                 </StackPanel>
             </Border>
         </StackPanel>

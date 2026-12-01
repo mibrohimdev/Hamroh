@@ -31,7 +31,7 @@ namespace Hamroh.UI.Main.Pages
         int selectedRange;
 
         public NetworkPage(SettingsStore store, TrafficLog traffic, UsageHistory history,
-            ConnectionHistory connectionHistory, UiEvents events)
+            ConnectionHistory connectionHistory, TrustedPrograms trusted, UiEvents events)
             : base("NetworkPage.xaml", "NavNetwork")
         {
             this.store = store;
@@ -55,7 +55,7 @@ namespace Hamroh.UI.Main.Pages
             historyTab = Find<RadioButton>("TabHistory");
             historyTab.Checked += delegate { records.Show(); };
             var actions = new BlockActions(Root);
-            connections = new ConnectionList(Root, actions);
+            connections = new ConnectionList(Root, actions, trusted);
             blocked = new BlockedList(Root, actions);
             Find<RadioButton>("TabBlocked").Checked += delegate { blocked.Reload(); };
             connectionsTab = Find<RadioButton>("TabConnections");

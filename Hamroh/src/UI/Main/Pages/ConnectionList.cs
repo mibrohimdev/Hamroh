@@ -38,6 +38,9 @@ namespace Hamroh.UI.Main.Pages
         readonly ChoiceBox viewBox, directionBox;
         readonly Button blockIp, blockProgram;
         readonly BlockActions actions;
+        readonly TrustedPrograms trusted;
+        readonly Button trust;
+        readonly CheckBox hideTrusted;
         // Outgoing and incoming together unless the user chooses otherwise
         BlockDirection direction = BlockDirection.Both;
 
@@ -49,9 +52,21 @@ namespace Hamroh.UI.Main.Pages
         DateTime lastRead = DateTime.MinValue, lastDns = DateTime.MinValue;
         bool reading, loaded;
 
-        public ConnectionList(FrameworkElement root, BlockActions actions)
+        public ConnectionList(FrameworkElement root, BlockActions actions, TrustedPrograms trusted)
         {
             this.actions = actions;
+            this.trusted = trusted;
+            trust = (Button)root.FindName("TrustButton");
+            hideTrusted = (CheckBox)root.FindName("HideTrustedCheck");
+            hideTrusted.Checked += delegate { Show(); };
+            hideTrusted.Unchecked += delegate { Show(); };
+            trust.Click += delegate
+            {
+                var row = Selected;
+                if (row == null || row.Path.Length == 0) return;
+                trusted.Toggle(row.Path);
+                Show();
+            };
             blockIp = (Button)root.FindName("BlockIpButton");
             blockProgram = (Button)root.FindName("BlockProgramButton");
             var directions = new[] { BlockDirection.Both, BlockDirection.Out, BlockDirection.In };
@@ -147,6 +162,8 @@ namespace Hamroh.UI.Main.Pages
                 ProgramInfo program;
                 programs.TryGetValue(c.ProcessId, out program);
                 string name = string.IsNullOrEmpty(program.Name) ? "PID " + c.ProcessId : program.Name;
+                bool isTrusted = trusted.Contains(program.Path);
+                if (isTrusted && hideTrusted.IsChecked == true) continue;
                 string address = c.IsOpenPort ? EndPoint(c.LocalAddress, c.LocalPort) : EndPoint(c.RemoteAddress, c.RemotePort);
                 string domain = null;
                 if (c.RemoteAddress != null) names.TryGetValue(c.RemoteAddress, out domain);
@@ -158,7 +175,7 @@ namespace Hamroh.UI.Main.Pages
                 found.Connection = c;
                 found.Path = program.Path ?? "";
                 found.Set(name, address, StateText(c), Detail(item, domain, found.Path),
-                    L.F("FirstSeen", item.FirstSeen.ToString("HH:mm:ss", CultureInfo.InvariantCulture)) +
+                    (isTrusted ? "✓ " + L.T("TrustedMark") + " · " : "") + L.F("FirstSeen", item.FirstSeen.ToString("HH:mm:ss", CultureInfo.InvariantCulture)) +
                     " · PID " + c.ProcessId);
                 wanted.Add(found);
             }
@@ -232,6 +249,8 @@ namespace Hamroh.UI.Main.Pages
             var row = Selected;
             copy.IsEnabled = row != null;
             open.IsEnabled = row != null && row.Path.Length > 0;
+            trust.IsEnabled = row != null && row.Path.Length > 0;
+            trust.Content = L.T(row != null && trusted.Contains(row.Path) ? "Untrust" : "Trust");
             blockIp.IsEnabled = !actions.Busy && row != null && row.Connection.RemoteAddress != null;
             blockProgram.IsEnabled = !actions.Busy && row != null && row.Path.Length > 0;
         }

@@ -28,6 +28,10 @@ namespace Hamroh.Localization
 
                 // System page
                 { "SystemTitle", new[] { "Tizim — oxirgi 60 soniya", "Тизим — охирги 60 сония", "Система — последние 60 секунд" } },
+                { "TabIndicators", new[] { "Ko'rsatkichlar", "Кўрсаткичлар", "Показатели" } },
+                { "HomePlans", new[] { "Bugun: {0} ta eslatma · {1} ta vazifa", "Бугун: {0} та эслатма · {1} та вазифа", "Сегодня напоминаний: {0} · задач: {1}" } },
+                { "HomeNothing", new[] { "Bugunga boshqa eslatma yo'q.", "Бугунга бошқа эслатма йўқ.", "На сегодня напоминаний больше нет." } },
+                { "HomeLimit", new[] { "Paket: {0}% ishlatildi", "Пакет: {0}% ишлатилди", "Пакет: израсходовано {0}%" } },
                 { "Programs", new[] { "Dasturlar", "Дастурлар", "Программы" } },
                 { "SortRam", new[] { "RAM bo'yicha", "RAM бўйича", "По RAM" } },
                 { "SortCpu", new[] { "CPU bo'yicha", "CPU бўйича", "По CPU" } },

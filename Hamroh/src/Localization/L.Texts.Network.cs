@@ -30,6 +30,11 @@ namespace Hamroh.Localization
                 { "NewProgramTitle", new[] { "Yangi dastur internetga ulandi", "Янги дастур интернетга уланди", "Новая программа вышла в интернет" } },
                 { "AndMore", new[] { "va yana {0} ta", "ва яна {0} та", "и ещё {0}" } },
                 { "TabBlocked", new[] { "Bloklanganlar", "Блокланганлар", "Блокировки" } },
+                { "Trust", new[] { "Ishonchli", "Ишончли", "Доверять" } },
+                { "Untrust", new[] { "Ishonchdan olish", "Ишончдан олиш", "Не доверять" } },
+                { "TrustedMark", new[] { "ishonchli", "ишончли", "доверенная" } },
+                { "HideTrusted", new[] { "Ishonchli dasturlarni yashirish", "Ишончли дастурларни яшириш", "Скрыть доверенные программы" } },
+                { "BlockedOn", new[] { "qo'shilgan {0}", "қўшилган {0}", "добавлено {0}" } },
 
                 // Blocking
                 { "BlockDirectionLabel", new[] { "Yo'nalish", "Йўналиш", "Направление" } },

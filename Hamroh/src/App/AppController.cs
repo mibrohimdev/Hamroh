@@ -33,6 +33,8 @@ namespace Hamroh.App
         readonly ConnectionHistory connectionHistory = new ConnectionHistory();
         readonly ConnectionMonitor connections;
         readonly Planner planner = new Planner();
+        readonly TrustedPrograms trusted = new TrustedPrograms();
+        readonly TrustedProgramsFile trustedFile = new TrustedProgramsFile(AppPaths.TrustedPrograms);
         readonly PlannerFile plannerFile = new PlannerFile(AppPaths.Planner);
         readonly ReminderAnnouncer reminders;
         readonly AzanPlayer azan = new AzanPlayer();
@@ -57,14 +59,15 @@ namespace Hamroh.App
 
             scheduler = new PrayerScheduler(Settings);
             plannerFile.Load(planner);
-            view = new MainView(store, traffic, connectionHistory, planner, scheduler.TimesFor);
+            trustedFile.Load(trusted);
+            view = new MainView(store, traffic, connectionHistory, planner, scheduler.TimesFor, trusted);
             tray = new TrayIcon(ShowWindow, ToggleWidget, azan.Stop, Exit);
-            widget = new WidgetHost(store, azan, ShowWindow, ToggleWidget, Exit);
+            widget = new WidgetHost(store, azan, OpenFromWidget, ShowWindow, ToggleWidget, Exit);
             notifier = new Notifier(ShowWindow);
             announcer = new PrayerAnnouncer(Settings, scheduler, notifier, azan);
             reminders = new ReminderAnnouncer(planner, notifier, scheduler.TimesFor, () => DateTime.Now);
             connections = new ConnectionMonitor(Settings, notifier, connectionHistory,
-                AppPaths.ConnectionHistory, AppPaths.KnownPrograms);
+                AppPaths.ConnectionHistory, AppPaths.KnownPrograms, trusted);
 
             WireView();
             WireAzan();
@@ -126,6 +129,14 @@ namespace Hamroh.App
             view.Window.Dispatcher.BeginInvoke(new Action(() => Tick(false)), DispatcherPriority.Loaded);
         }
 
+        void OpenFromWidget(WidgetPart part)
+        {
+            if (part == WidgetPart.Network) view.Open("NavNetwork");
+            if (part == WidgetPart.Load) view.Open("NavSystem");
+            if (part == WidgetPart.Prayer) view.Open("NavPrayers");
+            ShowWindow();
+        }
+
         void OnWindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             if (exiting) return;
@@ -165,6 +176,7 @@ namespace Hamroh.App
                 reminders.Tick(now);
                 // Does nothing unless something changed
                 plannerFile.Save(planner);
+                trustedFile.Save(trusted);
             }
 
             var status = scheduler.Status(now);
@@ -263,6 +275,7 @@ namespace Hamroh.App
             traffic.Save();
             connections.Save();
             plannerFile.Save(planner);
+            trustedFile.Save(trusted);
             azan.Stop();
             PopupWindow.CloseAll();
             widget.Close();

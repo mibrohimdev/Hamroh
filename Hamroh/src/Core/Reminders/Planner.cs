@@ -110,6 +110,27 @@ namespace Hamroh.Core.Reminders
             return alerts;
         }
 
+        /// <summary>
+        /// What still needs attention today: unfinished times, and the ones yet to come today.
+        /// Earliest first.
+        /// </summary>
+        public List<ReminderAlert> Agenda(DateTime now, Func<DateTime, DateTime[]> times)
+        {
+            var agenda = new List<ReminderAlert>();
+            foreach (var r in Reminders)
+            {
+                if (!r.Enabled) continue;
+                Occurrence? late = ReminderSchedule.Unfinished(r, now, times);
+                if (late != null)
+                    agenda.Add(new ReminderAlert { Reminder = r, Occurrence = late.Value, Missed = true });
+                Occurrence? next = ReminderSchedule.Next(r, now, times);
+                if (next != null && next.Value.Due.Date == now.Date)
+                    agenda.Add(new ReminderAlert { Reminder = r, Occurrence = next.Value });
+            }
+            agenda.Sort((a, b) => a.Occurrence.Due.CompareTo(b.Occurrence.Due));
+            return agenda;
+        }
+
         public void Add(TaskItem task)
         {
             Tasks.Add(task);

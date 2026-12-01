@@ -3,19 +3,18 @@
         Margin="8,10,16,10" Visibility="Collapsed">
     <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
         <RowDefinition/>
-        <RowDefinition/>
-        <RowDefinition Height="1.4*"/>
     </Grid.RowDefinitions>
-    <Grid.ColumnDefinitions>
-        <ColumnDefinition/>
-        <ColumnDefinition Width="8"/>
-        <ColumnDefinition Width="320"/>
-    </Grid.ColumnDefinitions>
     <TextBlock Text="{DynamicResource L.SystemTitle}" Style="{DynamicResource PageTitle}"/>
 
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+        <RadioButton x:Name="TabIndicators" GroupName="SystemTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabIndicators}" IsChecked="True"/>
+        <RadioButton x:Name="TabApps" GroupName="SystemTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.Programs}"/>
+    </StackPanel>
+
     <!-- Apps using the most resources -->
-    <Border Grid.Column="2" Grid.Row="1" Grid.RowSpan="3" Style="{DynamicResource CardStyle}" Margin="0" Padding="12,10">
+    <Border x:Name="PanelApps" Grid.Row="2" Visibility="Collapsed" Style="{DynamicResource CardStyle}" Margin="0" Padding="12,10">
         <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                 <ComboBox x:Name="SortBox" DockPanel.Dock="Right" Width="126" Height="28" FontSize="12"/>
@@ -26,32 +25,39 @@
             </ScrollViewer>
         </DockPanel>
     </Border>
-    <Border Grid.Row="1" Style="{DynamicResource CardStyle}">
-        <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                <TextBlock x:Name="CpuBigText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
-                <TextBlock Text="{DynamicResource L.Processor}"/>
+    <Grid x:Name="PanelIndicators" Grid.Row="2">
+        <Grid.RowDefinitions>
+            <RowDefinition/>
+            <RowDefinition/>
+            <RowDefinition Height="1.4*"/>
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Style="{DynamicResource CardStyle}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock x:Name="CpuBigText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+                    <TextBlock Text="{DynamicResource L.Processor}"/>
+                </DockPanel>
+                <Border x:Name="CpuGraph"/>
             </DockPanel>
-            <Border x:Name="CpuGraph"/>
-        </DockPanel>
-    </Border>
-    <Border Grid.Row="2" Style="{DynamicResource CardStyle}">
-        <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                <TextBlock x:Name="RamBigText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
-                <TextBlock Text="{DynamicResource L.Memory}"/>
+        </Border>
+        <Border Grid.Row="1" Style="{DynamicResource CardStyle}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock x:Name="RamBigText" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+                    <TextBlock Text="{DynamicResource L.Memory}"/>
+                </DockPanel>
+                <Border x:Name="RamGraph"/>
             </DockPanel>
-            <Border x:Name="RamGraph"/>
-        </DockPanel>
-    </Border>
-    <Border Grid.Row="3" Style="{DynamicResource CardStyle}" Margin="0">
-        <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                <TextBlock x:Name="NetBigText" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
-                <TextBlock Text="{DynamicResource L.Internet}"/>
+        </Border>
+        <Border Grid.Row="2" Style="{DynamicResource CardStyle}" Margin="0">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock x:Name="NetBigText" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                    <TextBlock Text="{DynamicResource L.Internet}"/>
+                </DockPanel>
+                <TextBlock x:Name="PeakText" DockPanel.Dock="Bottom" Style="{DynamicResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                <Border x:Name="NetGraph"/>
             </DockPanel>
-            <TextBlock x:Name="PeakText" DockPanel.Dock="Bottom" Style="{DynamicResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"/>
-            <Border x:Name="NetGraph"/>
-        </DockPanel>
-    </Border>
+        </Border>
+    </Grid>
 </Grid>

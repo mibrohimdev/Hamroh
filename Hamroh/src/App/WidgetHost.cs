@@ -14,12 +14,15 @@ namespace Hamroh.App
         readonly SettingsStore store;
         readonly AzanPlayer azan;
         readonly Action open, hide, exit;
+        readonly Action<WidgetPart> clicked;
         TaskbarWidget widget;
 
-        public WidgetHost(SettingsStore store, AzanPlayer azan, Action open, Action hide, Action exit)
+        public WidgetHost(SettingsStore store, AzanPlayer azan, Action<WidgetPart> clicked, Action open, Action hide,
+            Action exit)
         {
             this.store = store;
             this.azan = azan;
+            this.clicked = clicked;
             this.open = open;
             this.hide = hide;
             this.exit = exit;
@@ -31,7 +34,7 @@ namespace Hamroh.App
             else if (widget == null)
             {
                 widget = new TaskbarWidget(store);
-                widget.Clicked += open;
+                widget.Clicked += clicked;
                 widget.ContextMenu = Menu();
                 widget.Show();
             }

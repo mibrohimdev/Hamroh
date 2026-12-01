@@ -47,6 +47,18 @@ namespace Hamroh.UI.Widget
             MouseLeave += delegate { Highlight(false); };
         }
 
+        /// <summary>The part that contains an element of the widget.</summary>
+        public WidgetPart PartOf(object element)
+        {
+            for (var at = element as DependencyObject; at != null && at != this; at = VisualTreeHelper.GetParent(at))
+            {
+                if (at == net) return WidgetPart.Network;
+                if (at == load) return WidgetPart.Load;
+                if (at == prayerBox) return WidgetPart.Prayer;
+            }
+            return WidgetPart.Other;
+        }
+
         void Highlight(bool hover)
         {
             // Alpha = 1: invisible, but still receives mouse clicks

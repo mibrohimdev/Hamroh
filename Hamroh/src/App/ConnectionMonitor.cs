@@ -28,6 +28,7 @@ namespace Hamroh.App
         readonly Settings settings;
         readonly INotifier notifier;
         readonly ConnectionHistory history;
+        readonly TrustedPrograms trusted;
         readonly KnownPrograms known = new KnownPrograms();
         readonly string historyPath, programsPath;
         readonly ConnectionTracker tracker = new ConnectionTracker();
@@ -39,11 +40,12 @@ namespace Hamroh.App
         bool reading;
 
         public ConnectionMonitor(Settings settings, INotifier notifier, ConnectionHistory history,
-            string historyPath, string programsPath)
+            string historyPath, string programsPath, TrustedPrograms trusted = null)
         {
             this.settings = settings;
             this.notifier = notifier;
             this.history = history;
+            this.trusted = trusted ?? new TrustedPrograms();
             this.historyPath = historyPath;
             this.programsPath = programsPath;
             ConnectionHistoryFile.Load(historyPath, history);
@@ -105,7 +107,9 @@ namespace Hamroh.App
             // Nothing is learned while the alerts are off. Only the very first look is silent: after
             // turning them on again, programs that appeared in the meantime are reported
             if (!settings.NewProgramAlerts) return;
-            Announce(known.Observe(connected));
+            var added = known.Observe(connected);
+            added.RemoveAll(trusted.Contains);
+            Announce(added);
             KnownProgramsFile.Save(programsPath, known);
         }
 

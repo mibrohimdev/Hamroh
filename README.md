@@ -46,6 +46,14 @@ It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgr
   affect the notification chime.
 - Per-time adjustment from -30 to +30 minutes.
 
+### Home page and menu
+
+- The home page shows today's unfinished and upcoming reminders (the first three), the number of
+  open tasks and a **+ Eslatma** button. A `!` marks an unfinished reminder.
+- When a data limit is set, the internet card shows how much of it is used, with a `!` from 80%.
+- Under **Sozlama → Umumiy** you can hide the Prayer, Plans, Network and System pages and the
+  home page's plan and system cards. Hidden sections keep working in the background.
+
 ### Timetables
 
 The **Namoz** (Prayer) page has three tabs. They use your city, madhab, time adjustments and
@@ -98,6 +106,9 @@ missed time.
 
 ### System monitoring
 
+The **Tizim** (System) page has two tabs: **Ko'rsatkichlar** (Indicators) with the graphs and
+**Dasturlar** (Apps) with the process list, which is sampled only while that tab is open.
+
 - CPU, RAM and network speed graphs for the last 60 seconds.
 - The top 12 apps by RAM or CPU usage. Processes with the same name are grouped.
   No administrator rights are required.
@@ -130,8 +141,11 @@ The **Tarmoq** (Network) page has five tabs:
     new programs share one notification.
 
   While either switch is on, connections are read every 5 seconds in the background.
+  You can mark a program as **Ishonchli** (Trusted) and hide trusted programs. A trusted
+  program isn't reported as new. It is only a label based on the file path: it allows nothing,
+  and a file replaced at the same path keeps it.
 - **Bloklanganlar** (Blocked): the addresses and programs you blocked, with **Blokdan
-  chiqarish** (Unblock) and **Hammasini ochish** (Unblock all). See [Blocking](#blocking).
+  chiqarish** (Unblock) and **Hammasini ochish** (Unblock all). Each shows when it was added. See [Blocking](#blocking).
 - A notification at 80% and 100% of the plan, once per period. You can turn it off.
 
 Traffic from before Hamroh started counting, or while it wasn't running, is missing from these
@@ -226,14 +240,16 @@ The window has six pages: **Asosiy** (Home), **Namoz** (Prayer), **Rejalar** (Pl
 | Action | How to do it |
 |---|---|
 | Open the window | Left-click the widget or the tray icon |
+| Open a page from the widget | Click the network speed (**Tarmoq**), CPU and RAM (**Tizim**) or the prayer time (**Namoz**). A hidden page opens the home page instead |
 | Move the widget | Drag it left or right |
 | Reset the widget position | Right-click the widget → **Joyini tiklash** (Reset position) |
 | Show or hide the widget | Tray menu → **Vidjetni ko'rsatish / yashirish** (Show / hide widget) |
 | Stop the azan | Tray or widget menu → **Azonni to'xtatish** (Stop azan), or **To'xtatish** (Stop) in settings |
 | Quit the app | Tray or widget menu → **Chiqish** (Exit), or **Dasturdan chiqish** (Quit app) in settings |
 
-Settings are grouped into three tabs: **Umumiy** (General), **Namoz** (Prayer) and
-**Bildirishnoma** (Notifications). In settings you can choose the language, city, madhab (Hanafi or Shafi'i), reminder time, notification and azan options, time
+Settings are grouped into four tabs: **Umumiy** (General), **Namoz** (Prayer),
+**Bildirishnoma** (Notifications) and **Vidjet** (Widget). Network settings are on the
+**Tarmoq** page itself. In settings you can choose the language, city, madhab (Hanafi or Shafi'i), reminder time, notification and azan options, time
 adjustments, auto-start, the widget and the speed unit (KB/s or Mbit/s).
 Changes are saved immediately.
 
@@ -338,6 +354,7 @@ Files are stored in `%APPDATA%\Hamroh`:
 |---|---|
 | `settings.txt` | Settings, including the paths of your selected azan files |
 | `planner.txt` | Your reminders and tasks. If it can't be read at startup, it isn't overwritten, and changes made in that session aren't saved |
+| `trusted.txt` | Paths of the programs you marked as trusted |
 | `traffic.txt` | Daily traffic. Entries older than 400 days are dropped when the file is saved |
 | `connections.txt` | Connection history: programs, their paths, internet addresses, ports, domain names and times. Only if you turn the history on |
 | `programs.txt` | Paths of the programs that have connected to the internet. Only if you turn the new-program alert on |
@@ -437,7 +454,8 @@ powershell -ExecutionPolicy Bypass -File .\Hamroh\test.ps1
 ```
 
 No test framework is needed. `TestRunner.cs` finds and runs static methods marked with `[Test]`.
-The script returns a non-zero exit code if a test fails.
+The script returns a non-zero exit code if a test fails. Errors that tests cause on purpose are
+logged to a temporary folder, not to your `error.log`.
 
 | File (`Hamroh\tests`) | Coverage |
 |---|---|
@@ -446,6 +464,7 @@ The script returns a non-zero exit code if a test fails.
 | `Core\TrafficTests.cs` | Traffic history periods, the data plan period, forecast and alerts |
 | `Core\ReminderTests.cs` | Repeats, prayer-based times, missed and postponed reminders, banner buttons, saving the planner |
 | `Core\TimetableTests.cs` | Month and Ramadan timetables, important dates |
+| `Core\PolishTests.cs` | Today's agenda, saving trusted programs, reading block dates |
 | `Core\PrayerTests.cs` | Time calculation, current status and reminders |
 | `Core\RamadanTests.cs`, `Core\RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
 | `Infrastructure\StorageTests.cs` | Saving settings and traffic, azan file selection, copying the former app's files |

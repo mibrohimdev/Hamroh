@@ -55,7 +55,13 @@ namespace Hamroh.Infrastructure.Storage
             Number("LimitAlertLevel", s => s.LimitAlertLevel, (s, v) => s.LimitAlertLevel = v),
             Flag("ConnectionHistory", s => s.ConnectionHistory, (s, v) => s.ConnectionHistory = v),
             Number("HistoryDays", s => s.HistoryDays, (s, v) => s.HistoryDays = v == 30 ? 30 : 7),
-            Flag("NewProgramAlerts", s => s.NewProgramAlerts, (s, v) => s.NewProgramAlerts = v)
+            Flag("NewProgramAlerts", s => s.NewProgramAlerts, (s, v) => s.NewProgramAlerts = v),
+            Flag("HidePrayers", s => s.HidePrayers, (s, v) => s.HidePrayers = v),
+            Flag("HidePlans", s => s.HidePlans, (s, v) => s.HidePlans = v),
+            Flag("HideNetwork", s => s.HideNetwork, (s, v) => s.HideNetwork = v),
+            Flag("HideSystem", s => s.HideSystem, (s, v) => s.HideSystem = v),
+            Flag("HideHomePlans", s => s.HideHomePlans, (s, v) => s.HideHomePlans = v),
+            Flag("HideHomeSystem", s => s.HideHomeSystem, (s, v) => s.HideHomeSystem = v)
         };
 
         static Field Of(string key, Func<Settings, object> get, Action<Settings, string> set)
