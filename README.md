@@ -1,6 +1,7 @@
-# Namoz Monitor
+# Hamroh
 
-A lightweight Windows 11 app with prayer times, a taskbar widget and system monitoring.
+A lightweight Windows 11 companion with prayer times, a taskbar widget and system monitoring.
+It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgrading-from-namoz-monitor).
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-0078D4)
 ![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
@@ -20,6 +21,7 @@ A lightweight Windows 11 app with prayer times, a taskbar widget and system moni
 - [Features](#features)
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
+- [Upgrading from Namoz Monitor](#upgrading-from-namoz-monitor)
 - [Usage](#usage)
 - [Prayer time accuracy](#prayer-time-accuracy)
 - [Data and privacy](#data-and-privacy)
@@ -94,17 +96,17 @@ The repository doesn't include a prebuilt executable, so you build the app yours
 1. Clone the repository and enter the folder:
 
    ```powershell
-   git clone https://github.com/mibrohimdev/TaqvimWinget-.git
+   git clone https://github.com/mibrohimdev/Hamroh.git
    ```
 
    ```powershell
-   cd TaqvimWinget-
+   cd Hamroh
    ```
 
 2. Build:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\NamozMonitor\build.ps1
+   powershell -ExecutionPolicy Bypass -File .\Hamroh\build.ps1
    ```
 
    `-ExecutionPolicy Bypass` applies to this run only. It doesn't change your system settings.
@@ -112,10 +114,10 @@ The repository doesn't include a prebuilt executable, so you build the app yours
 3. Run:
 
    ```powershell
-   .\NamozMonitor\dist\NamozMonitor.exe
+   .\Hamroh\dist\Hamroh.exe
    ```
 
-If you move the app elsewhere, keep `NamozMonitor.exe` and `NamozMonitor.exe.config` together.
+If you move the app elsewhere, keep `Hamroh.exe` and `Hamroh.exe.config` together.
 
 > [!IMPORTANT]
 > The first run **enables auto-start**, so the app launches in the background when you sign in
@@ -130,6 +132,22 @@ If you move the app elsewhere, keep `NamozMonitor.exe` and `NamozMonitor.exe.con
 | `--no-autostart` | Skips the automatic auto-start setup for this run (useful for testing) |
 
 Only one instance runs at a time. Launching the app again opens the window of the running instance.
+
+## Upgrading from Namoz Monitor
+
+Quit Namoz Monitor (tray menu → **Chiqish**), then start Hamroh. While the old app is running,
+Hamroh only asks you to quit it, and while Hamroh is running, the old app doesn't start.
+
+On start, Hamroh:
+
+- Copies `settings.txt` and `traffic.txt` from `%APPDATA%\NamozMonitor` to `%APPDATA%\Hamroh`.
+  It copies only files that don't exist in the new folder yet, and it leaves the old ones in place.
+- Moves auto-start to the new app, only if it was enabled for the old one.
+- Removes the old app's notification registry key.
+
+With `--no-autostart`, only the files are copied and the registry entries of the old app stay.
+
+Once Hamroh works, you can delete the old app files and the `%APPDATA%\NamozMonitor` folder.
 
 ## Usage
 
@@ -196,7 +214,7 @@ The app code has no internet requests, telemetry or automatic updates. Network s
 the adapter counters exposed by the Windows API. To find the adapter that connects to the
 internet, the app only looks up the routing table. No packets are sent.
 
-Files are stored in `%APPDATA%\NamozMonitor`:
+Files are stored in `%APPDATA%\Hamroh`:
 
 | File | Contents |
 |---|---|
@@ -212,8 +230,8 @@ The app writes the following to the current user's registry (`HKEY_CURRENT_USER`
 
 | Key | Purpose |
 |---|---|
-| `Software\Microsoft\Windows\CurrentVersion\Run`, value `NamozMonitor` | Auto-start (present only when enabled) |
-| `Software\Classes\AppUserModelId\NamozMonitor.App` | Shows the app name on notifications (written on every launch) |
+| `Software\Microsoft\Windows\CurrentVersion\Run`, value `Hamroh` | Auto-start (present only when enabled) |
+| `Software\Classes\AppUserModelId\Hamroh.App` | Shows the app name on notifications (written on every launch) |
 
 If you move the app while auto-start is enabled, run it once from the new location to update the
 auto-start path.
@@ -222,9 +240,9 @@ auto-start path.
 
 1. In settings, turn off **Windows bilan birga fonda ishga tushsin** (Start in the background with Windows).
 2. Click **Dasturdan chiqish** (Quit app).
-3. Delete the app files (`NamozMonitor.exe` and `NamozMonitor.exe.config`).
-4. Optional: delete the `%APPDATA%\NamozMonitor` folder and the
-   `HKEY_CURRENT_USER\Software\Classes\AppUserModelId\NamozMonitor.App` registry key.
+3. Delete the app files (`Hamroh.exe` and `Hamroh.exe.config`).
+4. Optional: delete the `%APPDATA%\Hamroh` folder and the
+   `HKEY_CURRENT_USER\Software\Classes\AppUserModelId\Hamroh.App` registry key.
    Deleting the folder also removes your settings and traffic history.
 
 ## Limitations
@@ -247,9 +265,9 @@ auto-start path.
 | The widget is missing | Make sure it's enabled in settings. It stays hidden in full-screen mode or while the taskbar is hidden, and when app buttons leave no room for it. Try resetting its position |
 | Times are off by hours | Check the Windows time zone |
 | Times are off by a few minutes | Check the selected city and add a per-time adjustment if needed |
-| Unexpected errors | Look in `%APPDATA%\NamozMonitor\error.log` |
+| Unexpected errors | Look in `%APPDATA%\Hamroh\error.log` |
 
-Report bugs through [GitHub Issues](https://github.com/mibrohimdev/TaqvimWinget-/issues).
+Report bugs through [GitHub Issues](https://github.com/mibrohimdev/Hamroh/issues).
 Include your Windows version and the steps to reproduce the problem. Before attaching
 `error.log`, check that it doesn't contain personal information such as file paths.
 
@@ -264,7 +282,7 @@ Shared compiler settings live in `common.ps1`.
 - The compiler supports **C# 5** only: `$"..."`, `?.`, `nameof` and `out var` aren't available.
 - Save files as UTF-8 (`/codepage:65001`).
 - `.cs`, `.ps1` and `.xaml` files are checked out with CRLF line endings (`.gitattributes`).
-- The folder of a file matches its namespace: `src\Core\Prayers` is `NamozMonitor.Core.Prayers`.
+- The folder of a file matches its namespace: `src\Core\Prayers` is `Hamroh.Core.Prayers`.
   Keep to the [layer rules](#architecture).
 - Every `*.cs` file under `src` is included in the build automatically.
 - Every `*.xaml` file under `src` is embedded under its file name, so XAML file names must be
@@ -279,18 +297,18 @@ Shared compiler settings live in `common.ps1`.
 ### Tests
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\NamozMonitor\test.ps1
+powershell -ExecutionPolicy Bypass -File .\Hamroh\test.ps1
 ```
 
 No test framework is needed. `TestRunner.cs` finds and runs static methods marked with `[Test]`.
 The script returns a non-zero exit code if a test fails.
 
-| File (`NamozMonitor\tests`) | Coverage |
+| File (`Hamroh\tests`) | Coverage |
 |---|---|
 | `App\PrayerAnnouncerTests.cs` | Which notification and azan a due prayer event produces |
 | `Core\PrayerTests.cs` | Time calculation, current status and reminders |
 | `Core\RamadanTests.cs`, `Core\RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
-| `Infrastructure\StorageTests.cs` | Saving settings and traffic, azan file selection |
+| `Infrastructure\StorageTests.cs` | Saving settings and traffic, azan file selection, copying the former app's files |
 | `Infrastructure\SystemTests.cs` | Load alerts, formatting, system and process measurements |
 | `Infrastructure\NotificationTests.cs` | Toast XML and the notification chime |
 | `UI\UiSmokeTests.cs` | Every window page, the widget and the banner render without errors |
@@ -306,7 +324,7 @@ tests in an interactive Windows session.
 
 The code is split into layers. A layer only uses the layers listed in its row.
 
-| Folder (`NamozMonitor\src`) | Responsibility | May use |
+| Folder (`Hamroh\src`) | Responsibility | May use |
 |---|---|---|
 | `Core` | Prayer times, Ramadan, settings data, load alerts and the notification interfaces. No windows, files or registry | Nothing else |
 | `Localization` | UI and notification texts in all three languages | `Core` |
@@ -332,7 +350,7 @@ flowchart TD
 
 | Folder | Contents |
 |---|---|
-| `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, startup registration |
+| `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, startup registration, the upgrade from Namoz Monitor |
 | `Core\Prayers` | Astronomical calculation, cities, current status and reminder timing |
 | `Core\Ramadan` | Hijri date and the fasting countdown |
 | `Core\Configuration`, `Core\Monitoring`, `Core\Notifications` | Settings data; load alerts, graph history and formatting; notification model and interfaces |

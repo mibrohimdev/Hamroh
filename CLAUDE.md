@@ -11,7 +11,7 @@
 - Write commit messages, branch names, and pull request titles and descriptions in
   **English**.
 - The only exception is UI and notification texts. They are localized in
-  `NamozMonitor/src/Localization` (Uzbek Latin, Uzbek Cyrillic and Russian).
+  `Hamroh/src/Localization` (Uzbek Latin, Uzbek Cyrillic and Russian).
 
 ## Git: commits, pushes and pull requests
 
@@ -34,6 +34,6 @@
   `UI` and `App`; the allowed dependencies between them are listed under **Architecture** in
   `README.md`. Don't add a dependency that the table doesn't allow.
 - Put one main type in each file.
-- The code is built by the C# 5 compiler that ships with Windows (`NamozMonitor/build.ps1`).
+- The code is built by the C# 5 compiler that ships with Windows (`Hamroh/build.ps1`).
   Don't add third-party libraries.
-- Run `NamozMonitor/test.ps1` before committing.
+- Run `Hamroh/test.ps1` before committing.
