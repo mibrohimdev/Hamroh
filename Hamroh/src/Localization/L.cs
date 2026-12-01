@@ -19,7 +19,7 @@ namespace Hamroh.Localization
         /// <summary>All texts by key. A key that appears in two groups throws at startup.</summary>
         public static readonly Dictionary<string, string[]> Table =
             Merge(PageTexts(), SettingsTexts(), RamadanTexts(), AlertTexts(), NetworkTexts(),
-                PlanTexts());
+                PlanTexts(), TimetableTexts());
 
         static Dictionary<string, string[]> Merge(params Dictionary<string, string[]>[] groups)
         {

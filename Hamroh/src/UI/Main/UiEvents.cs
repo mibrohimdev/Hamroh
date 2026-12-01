@@ -12,6 +12,8 @@ namespace Hamroh.UI.Main
         public event Action AzanTestRequested;
         public event Action AzanStopRequested;
         public event Action ExitRequested;
+        /// <summary>A new reminder for this date.</summary>
+        public event Action<DateTime> ReminderRequested;
 
         public void OnSettingsChanged() { Raise(SettingsChanged); }
         public void OnLanguageChanged() { Raise(LanguageChanged); }
@@ -20,6 +22,10 @@ namespace Hamroh.UI.Main
         public void OnAzanTestRequested() { Raise(AzanTestRequested); }
         public void OnAzanStopRequested() { Raise(AzanStopRequested); }
         public void OnExitRequested() { Raise(ExitRequested); }
+        public void OnReminderRequested(DateTime date)
+        {
+            if (ReminderRequested != null) ReminderRequested(date);
+        }
 
         static void Raise(Action handler)
         {

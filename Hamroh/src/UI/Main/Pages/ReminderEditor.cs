@@ -119,6 +119,13 @@ namespace Hamroh.UI.Main.Pages
             title.Focus();
         }
 
+        public void SetDate(DateTime day)
+        {
+            date.Text = ReminderText.Date(day);
+            // The weekday follows the date, in case the reminder is made weekly
+            for (int i = 0; i < days.Length; i++) days[i].IsChecked = (1 << i) == Reminder.DayBit(day.DayOfWeek);
+        }
+
         void ShowRows()
         {
             timeRow.Visibility = Visible(!byPrayer);

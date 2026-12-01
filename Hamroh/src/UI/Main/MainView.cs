@@ -23,6 +23,7 @@ namespace Hamroh.UI.Main
 
         readonly UsageHistory history = new UsageHistory();
         readonly SystemPage systemPage;
+        readonly PlansPage plansPage;
         readonly SettingsPage settingsPage;
         readonly Pages.Page[] pages;
 
@@ -37,12 +38,19 @@ namespace Hamroh.UI.Main
             pages = new Pages.Page[]
             {
                 new HomePage(store.Settings, traffic, history),
-                new PlansPage(planner, prayerTimes),
+                new PrayersPage(store.Settings, prayerTimes, Events),
+                plansPage = new PlansPage(planner, prayerTimes),
                 new NetworkPage(store, traffic, history, connections, Events),
                 systemPage = new SystemPage(store.Settings, traffic, history, Events),
                 settingsPage = new SettingsPage(store, Events)
             };
             AddPages();
+
+            Events.ReminderRequested += date =>
+            {
+                ((RadioButton)Window.FindName(plansPage.NavButton)).IsChecked = true;
+                plansPage.NewReminder(date);
+            };
 
             // Subscribed first, so that the texts are already translated when others react
             Events.LanguageChanged += ApplyLanguage;

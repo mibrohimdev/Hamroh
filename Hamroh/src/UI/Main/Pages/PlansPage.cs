@@ -27,12 +27,16 @@ namespace Hamroh.UI.Main.Pages
             tasks = new TaskListView(Root, planner);
             Tabs.Wire(Root, "Today", "Reminders", "Tasks");
 
-            Find<Button>("TodayAddButton").Click += delegate
-            {
-                Find<RadioButton>("TabReminders").IsChecked = true;
-                editor.Open(null, DateTime.Now);
-            };
+            Find<Button>("TodayAddButton").Click += delegate { NewReminder(null); };
             Find<RadioButton>("TabToday").Checked += delegate { today.Show(DateTime.Now); };
+        }
+
+        /// <summary>Opens the form for a new reminder, optionally starting on a given date.</summary>
+        public void NewReminder(DateTime? date)
+        {
+            Find<RadioButton>("TabReminders").IsChecked = true;
+            editor.Open(null, DateTime.Now);
+            if (date != null) editor.SetDate(date.Value);
         }
 
         public override void ApplyLanguage()

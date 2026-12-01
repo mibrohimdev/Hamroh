@@ -46,6 +46,20 @@ It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgr
   affect the notification chime.
 - Per-time adjustment from -30 to +30 minutes.
 
+### Timetables
+
+The **Namoz** (Prayer) page has three tabs. They use your city, madhab, time adjustments and
+Hijri date adjustment.
+
+- **Oylik taqvim** (Month): every day of a month with its Hijri date and six times. Move between
+  months, and use **+ Shu kunga eslatma** to start a reminder on a selected day that isn't past.
+- **Ramazon** (Ramadan): the Ramadan under way, or else the next one: each day with the end of
+  sahar (Fajr) and iftar (Maghrib). It is shown even when Ramadan mode is off.
+- **Muhim sanalar** (Important dates): the next six of the Hijri new year, Ashura, the first day
+  of Ramadan, Eid al-Fitr, the day of Arafah and Eid al-Adha, with the days left.
+
+Dates follow the Umm al-Qura calendar, so officially announced dates may differ.
+
 ### Ramadan mode
 
 - The Hijri date, based on the Umm al-Qura calendar. The officially announced start of a month
@@ -206,8 +220,8 @@ Once Hamroh works, you can delete the old app files and the `%APPDATA%\NamozMoni
 ## Usage
 
 Closing the window **doesn't quit** the app. It keeps running in the background.
-The window has five pages: **Asosiy** (Home), **Rejalar** (Plans), **Tarmoq** (Network),
-**Tizim** (System) and **Sozlama** (Settings).
+The window has six pages: **Asosiy** (Home), **Namoz** (Prayer), **Rejalar** (Plans),
+**Tarmoq** (Network), **Tizim** (System) and **Sozlama** (Settings).
 
 | Action | How to do it |
 |---|---|
@@ -431,6 +445,7 @@ The script returns a non-zero exit code if a test fails.
 | `App\PrayerAnnouncerTests.cs` | Which notification and azan a due prayer event produces |
 | `Core\TrafficTests.cs` | Traffic history periods, the data plan period, forecast and alerts |
 | `Core\ReminderTests.cs` | Repeats, prayer-based times, missed and postponed reminders, banner buttons, saving the planner |
+| `Core\TimetableTests.cs` | Month and Ramadan timetables, important dates |
 | `Core\PrayerTests.cs` | Time calculation, current status and reminders |
 | `Core\RamadanTests.cs`, `Core\RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
 | `Infrastructure\StorageTests.cs` | Saving settings and traffic, azan file selection, copying the former app's files |
@@ -472,7 +487,7 @@ flowchart TD
     AppController --> Monitoring["SystemStats, TrafficLog, ResourceWatcher"]
     AppController --> SettingsStore
     AppController --> UI["MainView, WidgetHost, TrayIcon"]
-    UI --> Pages["HomePage, PlansPage, NetworkPage, SystemPage, SettingsPage"]
+    UI --> Pages["HomePage, PrayersPage, PlansPage, NetworkPage, SystemPage, SettingsPage"]
 ```
 
 | Folder | Contents |
@@ -480,6 +495,7 @@ flowchart TD
 | `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, `ConnectionMonitor`, `ReminderAnnouncer`, startup registration, the upgrade from Namoz Monitor |
 | `Core\Prayers` | Astronomical calculation, cities, current status and reminder timing |
 | `Core\Ramadan` | Hijri date and the fasting countdown |
+| `Core\Timetable` | Month and Ramadan timetables, important dates |
 | `Core\Reminders` | Reminders, their schedule, and tasks |
 | `Core\Network` | Traffic periods, the data plan period, its status and alerts; the connection model, tracking, filters, history and known programs |
 | `Infrastructure\Network` | TCP and UDP tables, program names and paths, the DNS cache, Windows Firewall and starting the helper |

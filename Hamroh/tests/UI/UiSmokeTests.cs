@@ -211,6 +211,32 @@ namespace Hamroh.Tests
                     Pump();
                     PopupWindow.CloseAll();
 
+                    // The prayer page: this month is shown, months change, and a day leads to a reminder
+                    view.Find<RadioButton>("NavPrayers").IsChecked = true;
+                    var pageState = new DashboardState { Now = DateTime.Now, Today = scheduler.Today, Status = status };
+                    view.Render(pageState, stats);
+                    window.UpdateLayout();
+                    Pump();
+                    var monthRows = view.Find<ListBox>("MonthRows");
+                    Assert.Equal(DateTime.DaysInMonth(DateTime.Today.Year, DateTime.Today.Month), monthRows.Items.Count);
+                    Assert.True(monthRows.SelectedItem != null, "bugun tanlanmadi");
+                    Click(view.Find<Button>("NextMonthButton"));
+                    var next = DateTime.Today.AddMonths(1);
+                    Assert.Equal(DateTime.DaysInMonth(next.Year, next.Month), monthRows.Items.Count);
+                    monthRows.SelectedIndex = 4;
+                    foreach (var tab in new[] { "TabRamadan", "TabDates", "TabMonth" })
+                    {
+                        view.Find<RadioButton>(tab).IsChecked = true;
+                        window.UpdateLayout();
+                        Pump();
+                    }
+                    Assert.True(view.Find<ListBox>("RamadanRows").Items.Count >= 29, "ramazon");
+                    Assert.Equal(6, view.Find<ListBox>("DateRows").Items.Count);
+                    Click(view.Find<Button>("DayReminderButton"));
+                    Assert.True(view.Find<RadioButton>("NavPlans").IsChecked == true, "rejalarga o'tmadi");
+                    Assert.Equal("05." + next.ToString("MM.yyyy"), view.Find<TextBox>("ReminderDateBox").Text);
+                    Click(view.Find<Button>("CancelReminderButton"));
+
                     // The language changes while the app is running; selected values are kept
                     var languageBox = view.Find<ComboBox>("LanguageBox");
                     var cityBox = view.Find<ComboBox>("CityBox");
