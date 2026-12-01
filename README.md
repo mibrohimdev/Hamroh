@@ -264,12 +264,17 @@ Shared compiler settings live in `common.ps1`.
 - The compiler supports **C# 5** only: `$"..."`, `?.`, `nameof` and `out var` aren't available.
 - Save files as UTF-8 (`/codepage:65001`).
 - `.cs`, `.ps1` and `.xaml` files are checked out with CRLF line endings (`.gitattributes`).
-- Every `*.cs` file directly in `src` is included in the build automatically.
-- `MainWindow.xaml` is embedded as a resource and loaded at runtime, so XAML errors don't show
-  up at compile time. The UI test catches them.
+- The folder of a file matches its namespace: `src\Core\Prayers` is `NamozMonitor.Core.Prayers`.
+  Keep to the [layer rules](#architecture).
+- Every `*.cs` file under `src` is included in the build automatically.
+- Every `*.xaml` file under `src` is embedded under its file name, so XAML file names must be
+  unique. XAML is loaded at run time, so XAML errors don't show up at compile time. The UI test
+  catches errors that throw, but a missing `DynamicResource` is silent: check the window after
+  changing XAML.
 - Don't add third-party libraries.
 - Write code comments and documentation in English.
-- Don't hardcode UI or notification text. Add it to `Strings.cs` in all three languages.
+- Don't hardcode UI or notification text. Add it to a `Localization\L.Texts.*.cs` file in all
+  three languages.
 
 ### Tests
 
@@ -282,51 +287,71 @@ The script returns a non-zero exit code if a test fails.
 
 | File (`NamozMonitor\tests`) | Coverage |
 |---|---|
-| `PrayerTests.cs` | Time calculation, current status and reminders |
-| `RamadanTests.cs`, `RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
-| `StorageTests.cs` | Saving settings and traffic, azan file selection |
-| `SystemTests.cs` | Load alerts, formatting, system and process measurements |
-| `UiSmokeTests.cs` | Every window page and the widget render without errors |
-| `WidgetTests.cs` | Which widget parts are dropped as the free taskbar space shrinks |
-| `LocalizationTests.cs` | Translation completeness, XAML text keys, language switching and saving |
+| `App\PrayerAnnouncerTests.cs` | Which notification and azan a due prayer event produces |
+| `Core\PrayerTests.cs` | Time calculation, current status and reminders |
+| `Core\RamadanTests.cs`, `Core\RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
+| `Infrastructure\StorageTests.cs` | Saving settings and traffic, azan file selection |
+| `Infrastructure\SystemTests.cs` | Load alerts, formatting, system and process measurements |
+| `Infrastructure\NotificationTests.cs` | Toast XML and the notification chime |
+| `UI\UiSmokeTests.cs` | Every window page, the widget and the banner render without errors |
+| `UI\WidgetTests.cs` | Which widget parts are dropped as the free taskbar space shrinks |
+| `Localization\LocalizationTests.cs` | Translation completeness, XAML text keys, language switching and saving |
 
-Settings and traffic tests use a temporary folder and don't write to your real files. System
-tests read your computer's actual CPU, RAM, network and process data. The UI test opens the
-window and widget off-screen. Run the tests in an interactive Windows session.
+`Framework\TestRunner.cs` holds the runner and its helpers. Settings and traffic tests use a
+temporary folder and don't write to your real files. System tests read your computer's actual
+CPU, RAM, network and process data. The UI test opens the window and widget off-screen. Run the
+tests in an interactive Windows session.
 
 ### Architecture
 
-`AppController` connects the components. Every second it takes measurements, checks for due
-reminders and updates the UI. The reminder logic (`PrayerScheduler`) doesn't depend on the UI,
-so it can be tested on its own.
+The code is split into layers. A layer only uses the layers listed in its row.
+
+| Folder (`NamozMonitor\src`) | Responsibility | May use |
+|---|---|---|
+| `Core` | Prayer times, Ramadan, settings data, load alerts and the notification interfaces. No windows, files or registry | Nothing else |
+| `Localization` | UI and notification texts in all three languages | `Core` |
+| `Infrastructure` | Files, Windows API, registry, audio and Windows toasts | `Core`, `Localization` |
+| `UI` | Main window, taskbar widget, tray icon, banners, charts and theme | The layers above |
+| `App` | Startup and wiring | Everything |
+
+`AppController` in `App` creates the components and connects them. Every second it takes
+measurements, checks for due reminders and updates the UI. `PrayerAnnouncer` turns a due event
+into a notification and the azan. It depends on the `INotifier` and `IAudioPlayer` interfaces,
+so it's tested without showing or playing anything.
 
 ```mermaid
 flowchart TD
     Program --> AppController
     AppController --> PrayerScheduler --> PrayerCalculator
+    AppController --> PrayerAnnouncer --> Alerts["INotifier, IAudioPlayer"]
     AppController --> Monitoring["SystemStats, TrafficLog, ResourceWatcher"]
-    AppController --> UI["MainView, TaskbarWidget, TrayIcon"]
-    AppController --> Alerts["Notifier, AzanPlayer"]
-    UI --> ProcessMonitor
+    AppController --> SettingsStore
+    AppController --> UI["MainView, WidgetHost, TrayIcon"]
+    UI --> Pages["HomePage, SystemPage, SettingsPage"]
 ```
 
-| File (`NamozMonitor\src`) | Responsibility |
+| Folder | Contents |
 |---|---|
-| `Program.cs` | Startup and single-instance handling |
-| `AppController.cs` | Component wiring and the one-second update loop |
-| `PrayerTimes.cs` | Astronomical calculation, cities and current status |
-| `PrayerScheduler.cs` | Reminder timing and countdown |
-| `Ramadan.cs` | Hijri date and the fasting countdown |
-| `SystemStats.cs`, `ProcessMonitor.cs` | CPU, RAM, network and processes (Windows API) |
-| `ResourceWatcher.cs` | High-load alerts |
-| `Settings.cs` | Settings and auto-start |
-| `TrafficLog.cs`, `SafeFile.cs`, `ErrorLog.cs` | Traffic history, safe file writes and error logging |
-| `AzanPlayer.cs`, `Notifier.cs`, `PopupWindow.cs`, `Chime.cs` | Azan playback, notifications, the banner and the notification sound |
-| `MainView.cs`, `MainWindow.xaml`, `Controls.cs`, `Theme.cs` | Main window, graphs and appearance |
-| `TaskbarWidget.cs`, `TrayIcon.cs` | Taskbar widget and tray icon |
-| `TaskbarSpace.cs` | Free space between the app buttons and the tray |
-| `Strings.cs` | UI and notification texts in all three languages |
-| `AppIcon.cs` | App icon drawing. `make-icon.ps1` generates `app.ico` from it |
+| `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, startup registration |
+| `Core\Prayers` | Astronomical calculation, cities, current status and reminder timing |
+| `Core\Ramadan` | Hijri date and the fasting countdown |
+| `Core\Configuration`, `Core\Monitoring`, `Core\Notifications` | Settings data; load alerts, graph history and formatting; notification model and interfaces |
+| `Infrastructure\Storage` | File paths, settings and traffic files, safe file writes |
+| `Infrastructure\Monitoring` | CPU, RAM, network and processes |
+| `Infrastructure\Audio`, `Infrastructure\Notifications` | Azan and chime playback; Windows toasts |
+| `Infrastructure\Platform`, `Infrastructure\Diagnostics` | Auto-start, system colors; the error log |
+| `UI\Main` | Window shell, styles, pages (`Pages`) and settings groups (`Sections`) |
+| `UI\Widget`, `UI\Tray`, `UI\Notifications` | Taskbar widget, tray icon, notification banner |
+| `UI\Common`, `UI\Charts`, `UI\Theming`, `UI\Branding` | Overlay window base, graphs, theme, app icon. `make-icon.ps1` generates `app.ico` from the icon code |
+
+### Common changes
+
+| To add | Do this |
+|---|---|
+| A setting | Add a field to `Settings`, a line to the table in `SettingsFormat`, and a control to a settings section |
+| A settings group | Derive from `SettingsSection`, add its XAML to `SettingsPage.xaml` and register it in `SettingsPage` |
+| A page | Derive from `Page`, add its XAML and a menu button in `MainWindow.xaml`, and register it in `MainView` |
+| A text | Add a key with all three languages to the matching `L.Texts.*.cs` file |
 
 ### Contributing
 

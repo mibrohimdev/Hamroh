@@ -3,7 +3,7 @@
 $out = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force $out | Out-Null
 
-& $csc $common /target:winexe /optimize+ "/out:$out\NamozMonitor.exe" "/win32manifest:$root\app.manifest" "/win32icon:$root\app.ico" "$root\src\*.cs"
+& $csc $common /target:winexe /optimize+ "/out:$out\NamozMonitor.exe" "/win32manifest:$root\app.manifest" "/win32icon:$root\app.ico" "/recurse:$root\src\*.cs"
 if ($LASTEXITCODE -ne 0) { throw "Yig'ishda xatolik" }
 
 Copy-Item "$root\app.config" "$out\NamozMonitor.exe.config" -Force

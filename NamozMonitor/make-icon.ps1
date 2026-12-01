@@ -1,12 +1,12 @@
-# Generates app.ico from src\AppIcon.cs. Run only when the icon changes.
+# Generates app.ico from src\UI\Branding\AppIcon.cs. Run only when the icon changes.
 $ErrorActionPreference = 'Stop'
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition (
-    (Get-Content "$PSScriptRoot\src\AppIcon.cs" -Raw -Encoding UTF8) -replace 'static class AppIcon', 'public static class AppIcon' `
+    (Get-Content "$PSScriptRoot\src\UI\Branding\AppIcon.cs" -Raw -Encoding UTF8) -replace 'static class AppIcon', 'public static class AppIcon' `
         -replace 'internal static Bitmap Draw', 'public static Bitmap Draw')
 
 $sizes = 16, 20, 24, 32, 40, 48, 64, 128, 256
 $images = foreach ($size in $sizes) {
-    $bmp = [NamozMonitor.AppIcon]::Draw($size)
+    $bmp = [NamozMonitor.UI.Branding.AppIcon]::Draw($size)
     $png = New-Object IO.MemoryStream
     $bmp.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
     $bmp.Dispose()

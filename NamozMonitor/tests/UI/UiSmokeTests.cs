@@ -1,0 +1,125 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using NamozMonitor.Core.Notifications;
+using NamozMonitor.Core.Prayers;
+using NamozMonitor.Core.Ramadan;
+using NamozMonitor.Infrastructure.Monitoring;
+using NamozMonitor.Infrastructure.Storage;
+using NamozMonitor.Localization;
+using NamozMonitor.UI.Main;
+using NamozMonitor.UI.Notifications;
+using NamozMonitor.UI.Widget;
+
+namespace NamozMonitor.Tests
+{
+    /// <summary>
+    /// Errors in XAML and styles only appear at runtime.
+    /// This test actually renders every page of the window.
+    /// </summary>
+    static class UiSmokeTests
+    {
+        static void Pump()
+        {
+            Dispatcher.CurrentDispatcher.Invoke(new Action(() => { }), DispatcherPriority.ApplicationIdle);
+        }
+
+        static Notification Banner(string title, string body, bool stay, string tag)
+        {
+            return new Notification(title, body, false) { Stay = stay, Tag = tag };
+        }
+
+        [Test]
+        static void EveryPageAndWidgetRenders()
+        {
+            Exception unhandled = null;
+            DispatcherUnhandledExceptionEventHandler handler = (s, e) => { unhandled = e.Exception; e.Handled = true; };
+            Dispatcher.CurrentDispatcher.UnhandledException += handler;
+
+            using (var temp = new TempFolder())
+            using (var stats = new SystemStats())
+            {
+                var store = new SettingsStore(temp.File("settings.txt"));
+                var settings = store.Settings;
+                var view = new MainView(store, new TrafficLog(temp.File("traffic.txt")));
+                var window = view.Window;
+                TaskbarWidget widget = null;
+                try
+                {
+                    // Off-screen: not visible to the user
+                    window.WindowStartupLocation = WindowStartupLocation.Manual;
+                    window.Left = -4000;
+                    window.Top = 0;
+                    window.ShowActivated = false;
+                    window.ShowInTaskbar = false;
+                    window.Show();
+
+                    var scheduler = new PrayerScheduler(settings, d => 5.0);
+                    var now = DateTime.Now;
+                    var status = scheduler.Status(now);
+                    stats.Sample();
+                    view.PushHistory(stats);
+
+                    foreach (var page in new[] { "NavHome", "NavSystem", "NavSettings" })
+                    {
+                        ((RadioButton)window.FindName(page)).IsChecked = true;
+                        view.Render(new DashboardState { Now = now, Today = scheduler.Today, Status = status }, stats);
+                        window.UpdateLayout();
+                        Pump();
+                        var fast = new Fast { Day = 1, Target = now.AddHours(1), SaharEnd = now, IftarTime = now };
+                        view.Render(new DashboardState { Now = now, Today = scheduler.Today, Status = status, Fast = fast }, stats);
+                        window.UpdateLayout();
+                        Pump();
+                    }
+
+                    // The language changes while the app is running; selected values are kept
+                    var languageBox = view.Find<ComboBox>("LanguageBox");
+                    var cityBox = view.Find<ComboBox>("CityBox");
+                    cityBox.SelectedIndex = 3;
+                    foreach (var code in new[] { "uz-Cyrl", "ru", "uz" })
+                    {
+                        languageBox.SelectedIndex = Array.IndexOf(L.Codes, code);
+                        Pump();
+                        Assert.Equal(code, settings.Language);
+                        Assert.Equal(L.T("NavHome"), (string)((RadioButton)window.FindName("NavHome")).Content);
+                        Assert.Equal(L.CityName(City.All[3].Name), (string)cityBox.SelectedItem);
+                        Assert.Equal(City.All[3].Name, settings.City);
+                        Assert.Equal(10, settings.RemindBefore);
+                        Assert.Equal(L.F("Minutes", 45), (string)(view.Find<ComboBox>("SaharBox")).SelectedItem);
+                        Assert.Equal(L.T("NoAdjustment"), (string)(view.Find<ComboBox>("HijriBox")).SelectedItem);
+                        Assert.Equal(45, settings.SaharRemind);
+                        Assert.Equal(0, settings.HijriOffset);
+                    }
+
+                    widget = new TaskbarWidget(store);
+                    widget.Show();
+                    widget.SetValues(new WidgetValues
+                    {
+                        Down = "1 KB/s", Up = "1 KB/s", CpuPercent = 50, RamPercent = 60, Prayer = "Asr 15:14", TimeLeft = "0:10"
+                    });
+                    widget.UpdateLayout();
+                    Pump();
+
+                    // A banner with the same tag replaces the old one, and only a few stay open
+                    PopupWindow.Display(Banner("a", "b", true, "namoz"), null);
+                    var banner = PopupWindow.Display(Banner("Asr", "Toshkent · 15:14", true, "namoz"), null);
+                    Pump();
+                    Assert.Equal(1, PopupWindow.OpenCount);
+                    Assert.True(banner.ActualHeight > 0, "xabar oynasi chizilmadi");
+                    for (int i = 0; i < 5; i++) PopupWindow.Display(Banner("a", "b", false, null), null);
+                    Assert.Equal(3, PopupWindow.OpenCount);
+                }
+                finally
+                {
+                    PopupWindow.CloseAll();
+                    if (widget != null) widget.Close();
+                    window.Close();
+                    view.Dispose();
+                    Dispatcher.CurrentDispatcher.UnhandledException -= handler;
+                }
+            }
+            Assert.True(unhandled == null, "UI xatosi: " + (unhandled == null ? "" : unhandled.Message));
+        }
+    }
+}

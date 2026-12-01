@@ -14,5 +14,8 @@ $refs = @(
     "$winmd\Windows.Foundation.winmd", "$winmd\Windows.Data.winmd", "$winmd\Windows.UI.winmd"
 ) | ForEach-Object { "/reference:$_" }
 
-$common = @('/nologo', '/platform:x64', '/utf8output', '/codepage:65001',
-    "/resource:$root\src\MainWindow.xaml,MainWindow.xaml") + $refs
+# Every XAML file under src is embedded in the executable under its file name
+$xaml = Get-ChildItem "$root\src" -Recurse -Filter *.xaml |
+    ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
+
+$common = @('/nologo', '/platform:x64', '/utf8output', '/codepage:65001') + $xaml + $refs
