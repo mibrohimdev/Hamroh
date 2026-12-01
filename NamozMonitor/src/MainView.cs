@@ -20,6 +20,7 @@ namespace NamozMonitor
         AreaGraph homeGraph, cpuGraph, ramGraph, netGraph;
         int heroTheme = int.MinValue;
         bool loading = true;
+        DateTime hijriInfoDate;
 
         public event Action SettingsChanged;
         public event Action TestNotification;
@@ -62,6 +63,7 @@ namespace NamozMonitor
             BuildNavigation();
             BuildSettings();
             BuildAzan();
+            BuildRamadan();
             BuildProcessList();
             Theme.Apply(Window);
             Window.SourceInitialized += delegate { Theme.Apply(Window); };
@@ -186,6 +188,41 @@ namespace NamozMonitor
             BindFile("Fajr", "Tanlanmagan — umumiy azon chalinadi", () => settings.FajrAzanFile, v => settings.FajrAzanFile = v);
             Find<Button>("AzanTest").Click += delegate { Raise(AzanTestRequested); };
             Find<Button>("AzanStop").Click += delegate { Raise(AzanStopRequested); };
+        }
+
+        void BuildRamadan()
+        {
+            Bind("RamadanCheck", settings.RamadanMode, v => settings.RamadanMode = v);
+
+            int[] minutes = { 0, 30, 45, 60, 90, 120 };
+            var sahar = Find<ComboBox>("SaharBox");
+            foreach (int m in minutes) sahar.Items.Add(m == 0 ? "Kerak emas" : m + " daqiqa");
+            sahar.SelectedIndex = Math.Max(0, Array.IndexOf(minutes, settings.SaharRemind));
+            sahar.SelectionChanged += delegate { settings.SaharRemind = minutes[sahar.SelectedIndex]; Changed(); };
+
+            var offset = Find<ComboBox>("HijriBox");
+            for (int d = -Hijri.MaxOffset; d <= Hijri.MaxOffset; d++)
+                offset.Items.Add(d == 0 ? "Tuzatishsiz" : d.ToString("+0;-0") + " kun");
+            offset.SelectedIndex = settings.HijriOffset + Hijri.MaxOffset;
+            offset.SelectionChanged += delegate
+            {
+                settings.HijriOffset = offset.SelectedIndex - Hijri.MaxOffset;
+                RenderHijriInfo(DateTime.Now);
+                Changed();
+            };
+            RenderHijriInfo(DateTime.Now);
+        }
+
+        /// <summary>Today's date and the start of Ramadan, so the user can verify the adjustment.</summary>
+        void RenderHijriInfo(DateTime now)
+        {
+            hijriInfoDate = now.Date;
+            int offset = settings.HijriOffset;
+            string ramadan = Hijri.Month(now, offset) == Hijri.RamadanMonth
+                ? "Hozir Ramazon oyi."
+                : "Ramazon boshlanishi (taxminan): " + Hijri.NextRamadanStart(now, offset).ToString("dd.MM.yyyy") + ".";
+            Text("HijriInfo").Text = "Bugun: " + Hijri.Format(now, offset) + ". " + ramadan +
+                                     " Rasmiy e'lon farq qilsa, sanani tuzating.";
         }
 
         static void Raise(Action handler)
@@ -359,10 +396,15 @@ namespace NamozMonitor
         bool Shown(string page) { return Find<FrameworkElement>(page).Visibility == Visibility.Visible; }
 
         /// <summary>Faqat ochiq sahifa yangilanadi.</summary>
-        public void Render(DateTime now, SystemStats stats, DateTime[] today, PrayerStatus status, string countdown)
+        public void Render(DateTime now, SystemStats stats, DateTime[] today, PrayerStatus status, string countdown, Fast fast)
         {
-            if (Shown("HomePage")) RenderHome(now, stats, today, status, countdown);
+            if (Shown("HomePage"))
+            {
+                RenderHome(now, stats, today, status, countdown);
+                RenderFast(now, fast);
+            }
             else if (Shown("SystemPage")) RenderSystem(stats);
+            else if (hijriInfoDate != now.Date) RenderHijriInfo(now);
         }
 
         void RenderHome(DateTime now, SystemStats stats, DateTime[] today, PrayerStatus status, string countdown)
@@ -379,7 +421,8 @@ namespace NamozMonitor
             }
 
             string next = PrayerCalculator.Names[status.Next];
-            Text("DateText").Text = settings.City + " · " + now.ToString("dd.MM.yyyy");
+            Text("DateText").Text = settings.City + " · " + now.ToString("dd.MM.yyyy") + " · " +
+                                    Hijri.Format(now, settings.HijriOffset);
             Text("CurrentText").Text = (status.Current < 0 ? "Namoz oralig'i" : "Hozir " + PrayerCalculator.Names[status.Current] + " vaqti") +
                                        " · " + next + "gacha";
             Text("CountdownText").Text = countdown;
@@ -406,6 +449,18 @@ namespace NamozMonitor
             Text("UpText").Text = "↑ " + SystemStats.FormatSpeed(stats.UpBytesPerSec, settings.Bits);
             Text("TrafficText").Text = "Bugun:  " + Usage(traffic.Day(now)) + "\nShu oy:  " + Usage(traffic.Month(now));
             homeGraph.InvalidateVisual();
+        }
+
+        /// <summary>Card shown only during Ramadan (and on the eve of day 1).</summary>
+        void RenderFast(DateTime now, Fast fast)
+        {
+            Find<Border>("RamadanCard").Visibility = fast == null ? Visibility.Collapsed : Visibility.Visible;
+            if (fast == null) return;
+            Text("RamadanDay").Text = "Ramazon, " + fast.Day + "-kun";
+            Text("RamadanTimes").Text = "Saharlik " + fast.SaharEnd.ToString("HH:mm") +
+                                        " gacha · Iftor " + fast.IftarTime.ToString("HH:mm");
+            Text("RamadanLabel").Text = fast.Label;
+            Text("RamadanCountdown").Text = PrayerScheduler.Countdown(fast.Target - now, true);
         }
 
         void RenderSystem(SystemStats stats)

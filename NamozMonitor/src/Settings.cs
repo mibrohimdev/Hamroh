@@ -22,6 +22,9 @@ namespace NamozMonitor
         public string AzanFile = "";
         public string FajrAzanFile = "";
         public bool FajrSilent = false;
+        public bool RamadanMode = true;     // has an effect only during Ramadan
+        public int SaharRemind = 45;        // sahar wake-up, minutes before Fajr; 0: off
+        public int HijriOffset = 0;         // Hijri date adjustment in days
 
         string path = DefaultPath;
 
@@ -69,6 +72,9 @@ namespace NamozMonitor
                         case "AzanFile": s.AzanFile = v; break;
                         case "FajrAzanFile": s.FajrAzanFile = v; break;
                         case "FajrSilent": s.FajrSilent = b; break;
+                        case "RamadanMode": s.RamadanMode = b; break;
+                        case "SaharRemind": s.SaharRemind = n; break;
+                        case "HijriOffset": s.HijriOffset = Math.Max(-Hijri.MaxOffset, Math.Min(Hijri.MaxOffset, n)); break;
                         case "Offsets":
                             var parts = v.Split(',');
                             for (int i = 0; i < parts.Length && i < 6; i++) int.TryParse(parts[i], out s.Offsets[i]);
@@ -99,6 +105,9 @@ namespace NamozMonitor
             b.AppendLine("AzanFile=" + AzanFile);
             b.AppendLine("FajrAzanFile=" + FajrAzanFile);
             b.AppendLine("FajrSilent=" + FajrSilent);
+            b.AppendLine("RamadanMode=" + RamadanMode);
+            b.AppendLine("SaharRemind=" + SaharRemind);
+            b.AppendLine("HijriOffset=" + HijriOffset);
             try
             {
                 SafeFile.WriteAllText(path, b.ToString());

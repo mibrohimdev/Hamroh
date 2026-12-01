@@ -8,6 +8,27 @@ namespace NamozMonitor
         public int Prayer;
         public DateTime Time;   // namoz vaqti
         public bool Reminder;   // true: oldindan eslatma, false: vaqt kirdi
+        public bool Sahar;      // true: wake-up reminder for sahar
+        public bool Fasting;    // fasting day: texts refer to sahar and iftar
+
+        public string Name { get { return PrayerCalculator.Names[Prayer]; } }
+
+        bool SaharEdge { get { return Fasting && Prayer == PrayerCalculator.Fajr; } }
+        bool IftarEdge { get { return Fasting && Prayer == PrayerCalculator.Maghrib; } }
+
+        public string Title(int minutesLeft)
+        {
+            if (Sahar) return "Saharlik vaqti";
+            if (Reminder)
+            {
+                if (SaharEdge) return "Saharlik tugashiga " + minutesLeft + " daqiqa qoldi";
+                if (IftarEdge) return "Iftorga " + minutesLeft + " daqiqa qoldi";
+                return Name + " namoziga " + minutesLeft + " daqiqa qoldi";
+            }
+            if (SaharEdge) return "Saharlik tugadi — " + Name + " vaqti kirdi";
+            if (IftarEdge) return "Iftor vaqti — " + Name + " kirdi";
+            return Name + " vaqti kirdi";
+        }
     }
 
     /// <summary>
@@ -71,13 +92,21 @@ namespace NamozMonitor
         {
             Update(now);
             var due = new List<PrayerEvent>();
+            bool fasting = Fast.IsFastingDay(settings, now);
+            // No second reminder if the regular one fires in the same minute
+            if (fasting && settings.SaharRemind > 0 && settings.SaharRemind != settings.RemindBefore)
+            {
+                var fajr = Today[PrayerCalculator.Fajr];
+                if (Take(now, fajr.AddMinutes(-settings.SaharRemind), "sahar"))
+                    due.Add(new PrayerEvent { Prayer = PrayerCalculator.Fajr, Time = fajr, Reminder = true, Sahar = true, Fasting = true });
+            }
             for (int i = 0; i < Today.Length; i++)
             {
                 if (i == PrayerCalculator.Sunrise) continue;
                 if (Take(now, Today[i], "at" + i))
-                    due.Add(new PrayerEvent { Prayer = i, Time = Today[i] });
+                    due.Add(new PrayerEvent { Prayer = i, Time = Today[i], Fasting = fasting });
                 if (settings.RemindBefore > 0 && Take(now, Today[i].AddMinutes(-settings.RemindBefore), "pre" + i))
-                    due.Add(new PrayerEvent { Prayer = i, Time = Today[i], Reminder = true });
+                    due.Add(new PrayerEvent { Prayer = i, Time = Today[i], Reminder = true, Fasting = fasting });
             }
             return due;
         }

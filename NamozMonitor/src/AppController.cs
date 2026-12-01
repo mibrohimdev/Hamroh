@@ -163,12 +163,17 @@ namespace NamozMonitor
 
             var status = scheduler.Status(now);
             var left = status.NextTime - now;
-            string next = PrayerCalculator.Names[status.Next] + " " + status.NextTime.ToString("HH:mm");
+            var fast = Fast.Next(settings, now, scheduler.Today, scheduler.Tomorrow);
+            // When the next time is a fasting boundary, the widget names it sahar or iftar
+            string nextName = fast != null && fast.Target == status.NextTime
+                ? (fast.Iftar ? "Iftor" : "Saharlik")
+                : PrayerCalculator.Names[status.Next];
+            string next = nextName + " " + status.NextTime.ToString("HH:mm");
             string shortLeft = PrayerScheduler.Countdown(left, false);
 
             // Oyna ko'rinmayotganda hech narsa chizilmaydi
             if (view.Window.IsVisible && view.Window.WindowState != WindowState.Minimized)
-                view.Render(now, stats, scheduler.Today, status, PrayerScheduler.Countdown(left, true));
+                view.Render(now, stats, scheduler.Today, status, PrayerScheduler.Countdown(left, true), fast);
 
             if (widget != null)
             {
@@ -201,18 +206,19 @@ namespace NamozMonitor
 
         void Announce(PrayerEvent due)
         {
-            string name = PrayerCalculator.Names[due.Prayer], time = due.Time.ToString("HH:mm");
+            string time = due.Time.ToString("HH:mm");
             if (due.Reminder)
             {
-                if (settings.Notifications)
-                    notifier.Show(name + " namoziga " + settings.RemindBefore + " daqiqa qoldi", "Vaqti: " + time, settings.Sound);
+                if (!settings.Notifications) return;
+                string body = due.Sahar ? "Saharlik " + time + " da tugaydi" : "Vaqti: " + time;
+                notifier.Show(due.Title(settings.RemindBefore), body, settings.Sound);
                 return;
             }
             // Azon bildirishnomalar o'chiq bo'lsa ham chalinadi; u chalinsa toast ovozsiz
             string file = AzanPlayer.FileFor(settings, due.Prayer);
             bool playing = file != null && azan.Play(file);
             if (settings.Notifications)
-                notifier.Show(name + " vaqti kirdi", settings.City + " · " + time, settings.Sound && !playing);
+                notifier.Show(due.Title(0), settings.City + " · " + time, settings.Sound && !playing);
         }
 
         void TestAzan()

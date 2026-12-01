@@ -41,7 +41,7 @@ namespace NamozMonitor
     public static class PrayerCalculator
     {
         public static readonly string[] Names = { "Bomdod", "Quyosh", "Peshin", "Asr", "Shom", "Xufton" };
-        public const int Sunrise = 1;
+        public const int Fajr = 0, Sunrise = 1, Maghrib = 4;
 
         const double FajrAngle = 15.5, IshaAngle = 15.5, HorizonAngle = 0.833, AsrShadow = 2; // Hanafiy
         static readonly int[] BaseMinutes = { 0, 0, 0, 0, 4, 0 };

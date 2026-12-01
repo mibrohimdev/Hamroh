@@ -253,6 +253,20 @@
                     </Grid>
                 </Border>
 
+                <Border x:Name="RamadanCard" Style="{StaticResource CardStyle}" Background="{DynamicResource AccentSoft}"
+                        BorderBrush="{DynamicResource Accent}" Padding="16,9" Margin="0,0,0,10" Visibility="Collapsed">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <TextBlock x:Name="RamadanLabel" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="RamadanCountdown" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="RamadanDay" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="RamadanTimes" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <UniformGrid x:Name="PrayerList" Rows="1" Margin="-3,0,-3,10"/>
 
                 <Grid>
@@ -392,6 +406,22 @@
                         <CheckBox x:Name="SoundCheck" Content="Bildirishnoma ovozi"/>
                         <CheckBox x:Name="ResourceCheck" Content="CPU / RAM 90% dan oshsa ogohlantirish"/>
                         <Button x:Name="TestButton" Content="Sinov bildirishnomasini yuborish" HorizontalAlignment="Left" Margin="0,8,0,2"/>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Ramazon va hijriy sana" Style="{StaticResource Group}"/>
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <CheckBox x:Name="RamadanCheck" Content="Ramazon rejimi"/>
+                        <DockPanel Margin="0,4">
+                            <ComboBox x:Name="SaharBox" DockPanel.Dock="Right"/>
+                            <TextBlock Text="Saharlikka eslatma (Bomdoddan oldin)" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,4">
+                            <ComboBox x:Name="HijriBox" DockPanel.Dock="Right"/>
+                            <TextBlock Text="Hijriy sanani tuzatish" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock x:Name="HijriInfo" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
 

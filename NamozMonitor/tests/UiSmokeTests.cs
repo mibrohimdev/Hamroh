@@ -49,7 +49,11 @@ namespace NamozMonitor.Tests
                     foreach (var page in new[] { "NavHome", "NavSystem", "NavSettings" })
                     {
                         ((RadioButton)window.FindName(page)).IsChecked = true;
-                        view.Render(now, stats, scheduler.Today, status, "0:00:00");
+                        view.Render(now, stats, scheduler.Today, status, "0:00:00", null);
+                        window.UpdateLayout();
+                        Pump();
+                        var fast = new Fast { Day = 1, Target = now.AddHours(1), SaharEnd = now, IftarTime = now };
+                        view.Render(now, stats, scheduler.Today, status, "0:00:00", fast);
                         window.UpdateLayout();
                         Pump();
                     }
