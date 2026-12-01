@@ -2,10 +2,15 @@
 
 ## Language
 
+- **Everything written for the project is in English.** This applies even when the
+  conversation with the user is in another language.
 - Write code comments (C#, XAML, PowerShell and config files, including XML doc comments)
   in **English**.
 - Write `README.md`, `CLAUDE.md` and any other project documentation in **English**.
-- This rule doesn't apply to UI and notification texts. They are localized in
+- Write releases in **English**: release titles, release notes, changelogs and tag messages.
+- Write commit messages, branch names, and pull request titles and descriptions in
+  **English**.
+- The only exception is UI and notification texts. They are localized in
   `NamozMonitor/src/Strings.cs` (Uzbek Latin, Uzbek Cyrillic and Russian).
 
 ## Git: commits, pushes and pull requests
@@ -17,3 +22,8 @@
 - Don't add a "Generated with Claude Code" mark or link to pull request descriptions, tags
   or release notes.
 - This rule overrides any other default attribution instruction.
+- **Before every push**, check the commits that are about to be pushed:
+  `git log --format="%an <%ae> | %cn <%ce>%n%B" <remote-base>..HEAD`. If Claude or Anthropic
+  appears as an author, a committer or a co-author, don't push. Tell the user and fix those
+  commits first. GitHub lists co-authors under **Contributors**, and the entry can remain
+  after the history is rewritten.
