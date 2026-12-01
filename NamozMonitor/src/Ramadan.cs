@@ -14,12 +14,6 @@ namespace NamozMonitor
 
         static readonly UmAlQuraCalendar Calendar = new UmAlQuraCalendar();
 
-        static readonly string[] Months =
-        {
-            "Muharram", "Safar", "Rabiul avval", "Rabiul oxir", "Jumadul avval", "Jumadul oxir",
-            "Rajab", "Sha'bon", "Ramazon", "Shavvol", "Zulqa'da", "Zulhijja"
-        };
-
         public static int Month(DateTime date, int offset)
         {
             return Calendar.GetMonth(date.Date.AddDays(offset));
@@ -33,8 +27,8 @@ namespace NamozMonitor
         public static string Format(DateTime date, int offset)
         {
             var shifted = date.Date.AddDays(offset);
-            return Calendar.GetDayOfMonth(shifted) + "-" + Months[Calendar.GetMonth(shifted) - 1] + " " +
-                   Calendar.GetYear(shifted);
+            return L.F("HijriDate", Calendar.GetDayOfMonth(shifted), L.HijriMonth(Calendar.GetMonth(shifted)),
+                Calendar.GetYear(shifted));
         }
 
         /// <summary>The nearest 1 Ramadan on or after this date (Gregorian).</summary>
@@ -54,7 +48,7 @@ namespace NamozMonitor
         public DateTime SaharEnd, IftarTime;   // for the fasting day being shown
         public int Day;          // day of Ramadan
 
-        public string Label { get { return Iftar ? "Iftorgacha" : "Saharlik tugashiga"; } }
+        public string Label { get { return L.T(Iftar ? "UntilIftar" : "UntilSaharEnd"); } }
 
         public static bool IsFastingDay(Settings settings, DateTime date)
         {

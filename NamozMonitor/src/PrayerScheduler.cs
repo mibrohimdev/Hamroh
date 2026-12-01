@@ -6,38 +6,38 @@ namespace NamozMonitor
     public struct PrayerEvent
     {
         public int Prayer;
-        public DateTime Time;   // namoz vaqti
-        public bool Reminder;   // true: oldindan eslatma, false: vaqt kirdi
+        public DateTime Time;   // prayer time
+        public bool Reminder;   // true: advance reminder, false: the time has begun
         public bool Sahar;      // true: wake-up reminder for sahar
         public bool Fasting;    // fasting day: texts refer to sahar and iftar
-
-        public string Name { get { return PrayerCalculator.Names[Prayer]; } }
 
         bool SaharEdge { get { return Fasting && Prayer == PrayerCalculator.Fajr; } }
         bool IftarEdge { get { return Fasting && Prayer == PrayerCalculator.Maghrib; } }
 
+        /// <summary>Notification title in the current language.</summary>
         public string Title(int minutesLeft)
         {
-            if (Sahar) return "Saharlik vaqti";
+            if (Sahar) return L.T("SaharTitle");
+            string name = L.Prayer(Prayer);
             if (Reminder)
             {
-                if (SaharEdge) return "Saharlik tugashiga " + minutesLeft + " daqiqa qoldi";
-                if (IftarEdge) return "Iftorga " + minutesLeft + " daqiqa qoldi";
-                return Name + " namoziga " + minutesLeft + " daqiqa qoldi";
+                if (SaharEdge) return L.F("SaharEndsTitle", minutesLeft);
+                if (IftarEdge) return L.F("IftarSoonTitle", minutesLeft);
+                return L.F("ReminderTitle", name, minutesLeft);
             }
-            if (SaharEdge) return "Saharlik tugadi — " + Name + " vaqti kirdi";
-            if (IftarEdge) return "Iftor vaqti — " + Name + " kirdi";
-            return Name + " vaqti kirdi";
+            if (SaharEdge) return L.F("SaharOverTitle", name);
+            if (IftarEdge) return L.F("IftarTitle", name);
+            return L.F("PrayerTitle", name);
         }
     }
 
     /// <summary>
-    /// Kunlik vaqtlarni saqlaydi va qaysi eslatma vaqti kelganini aytadi.
-    /// UI'ga bog'liq emas, shuning uchun testlanadi.
+    /// Holds the daily times and reports which reminder is due.
+    /// Does not depend on the UI, so it can be tested.
     /// </summary>
     public sealed class PrayerScheduler
     {
-        // Kompyuter uyqudan uyg'onsa eski eslatmalar yog'ilib ketmasligi uchun
+        // Prevents a flood of old reminders after the computer wakes from sleep
         static readonly TimeSpan Window = TimeSpan.FromMinutes(2);
 
         readonly Settings settings;
@@ -60,7 +60,7 @@ namespace NamozMonitor
             this.utcOffset = utcOffset;
         }
 
-        /// <summary>Sozlama yoki tizim vaqti o'zgarganda chaqiriladi.</summary>
+        /// <summary>Called when a setting or the system time changes.</summary>
         public void Invalidate()
         {
             calculatedFor = DateTime.MinValue;
@@ -78,7 +78,8 @@ namespace NamozMonitor
 
         DateTime[] Day(DateTime date, City city)
         {
-            return PrayerCalculator.Calculate(date, city.Lat, city.Lon, utcOffset(date.AddHours(12)), settings.Offsets);
+            return PrayerCalculator.Calculate(date, city.Lat, city.Lon, utcOffset(date.AddHours(12)), settings.Offsets,
+                settings.Shafi);
         }
 
         public PrayerStatus Status(DateTime now)
@@ -87,7 +88,7 @@ namespace NamozMonitor
             return PrayerStatus.Get(now, Yesterday, Today, Tomorrow);
         }
 
-        /// <summary>Har bir hodisa faqat bir marta qaytariladi.</summary>
+        /// <summary>Each event is returned only once.</summary>
         public List<PrayerEvent> TakeDue(DateTime now)
         {
             Update(now);
@@ -117,9 +118,15 @@ namespace NamozMonitor
             return fired.Add(at.ToString("yyyyMMddHHmm") + key);
         }
 
+        /// <summary>Actual minutes left (rounded up), even if the reminder is late.</summary>
+        public static int MinutesLeft(DateTime at, DateTime now)
+        {
+            return (int)Math.Ceiling((at - now).TotalMinutes);
+        }
+
         public static string Countdown(TimeSpan span, bool seconds)
         {
-            // Daqiqali ko'rinishda yuqoriga yaxlitlanadi, aks holda "0:00" erta chiqadi
+            // The minute display is rounded up, otherwise "0:00" appears too early
             if (!seconds)
             {
                 int total = (int)Math.Ceiling(span.TotalMinutes);

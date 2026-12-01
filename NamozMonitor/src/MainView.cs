@@ -7,7 +7,7 @@ using System.Windows.Media;
 
 namespace NamozMonitor
 {
-    /// <summary>Asosiy oyna. Yopilganda tray'ga yashirinadi; yashirin holatda chizilmaydi.</summary>
+    /// <summary>Main window. Hides to the tray when closed; nothing is drawn while hidden.</summary>
     public sealed class MainView
     {
         public readonly Window Window;
@@ -16,6 +16,12 @@ namespace NamozMonitor
         readonly History downHistory = new History(), upHistory = new History();
         readonly Border[] tiles = new Border[6];
         readonly TextBlock[] tileTimes = new TextBlock[6];
+        readonly TextBlock[] tileNames = new TextBlock[6], offsetNames = new TextBlock[6];
+        static readonly int[] RemindMinutes = { 0, 5, 10, 15, 20, 30 };
+        static readonly int[] SaharMinutes = { 0, 30, 45, 60, 90, 120 };
+        TextBlock processHeader;
+        Action refreshAzanNames;
+        bool refreshingLists;   // selection events are ignored while lists are being refilled
         Ring heroRing, cpuRing, ramRing;
         AreaGraph homeGraph, cpuGraph, ramGraph, netGraph;
         int heroTheme = int.MinValue;
@@ -28,6 +34,7 @@ namespace NamozMonitor
         public event Action PageChanged;
         public event Action AzanTestRequested;
         public event Action AzanStopRequested;
+        public event Action LanguageChanged;
 
         const int ProcessRows = 12;
         readonly TrafficLog traffic;
@@ -35,7 +42,7 @@ namespace NamozMonitor
         readonly TextBlock[][] processCells = new TextBlock[ProcessRows][];
         readonly System.Diagnostics.Stopwatch processAge = new System.Diagnostics.Stopwatch();
 
-        // Vaqtga mos gradient: oraliq, bomdod, (quyosh), peshin, asr, shom, xufton
+        // Gradient per time of day: between prayers, Fajr, (Sunrise), Dhuhr, Asr, Maghrib, Isha
         static readonly string[][] HeroColors =
         {
             new[] { "#1D6FB8", "#3FA7C9" },
@@ -65,6 +72,8 @@ namespace NamozMonitor
             BuildAzan();
             BuildRamadan();
             BuildProcessList();
+            BuildLanguage();
+            ApplyLanguage();
             Theme.Apply(Window);
             Window.SourceInitialized += delegate { Theme.Apply(Window); };
             loading = false;
@@ -104,7 +113,7 @@ namespace NamozMonitor
             var list = Find<System.Windows.Controls.Primitives.UniformGrid>("PrayerList");
             for (int i = 0; i < 6; i++)
             {
-                var name = new TextBlock { Text = PrayerCalculator.Names[i], FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center };
+                var name = tileNames[i] = new TextBlock { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center };
                 name.SetResourceReference(TextBlock.ForegroundProperty, "SubText");
                 var time = new TextBlock
                 {
@@ -155,16 +164,30 @@ namespace NamozMonitor
 
         void BuildSettings()
         {
+            // Lists are filled inside ApplyLanguage()
             var city = Find<ComboBox>("CityBox");
-            foreach (var c in City.All) city.Items.Add(c.Name);
-            city.SelectedItem = City.Find(settings.City).Name;
-            city.SelectionChanged += delegate { settings.City = (string)city.SelectedItem; Changed(); };
+            city.SelectionChanged += delegate
+            {
+                if (refreshingLists || city.SelectedIndex < 0) return;
+                settings.City = City.All[city.SelectedIndex].Name;
+                Changed();
+            };
 
-            int[] minutes = { 0, 5, 10, 15, 20, 30 };
+            var madhab = Find<ComboBox>("MadhabBox");
+            madhab.SelectionChanged += delegate
+            {
+                if (refreshingLists || madhab.SelectedIndex < 0) return;
+                settings.Shafi = madhab.SelectedIndex == 1;
+                Changed();
+            };
+
             var remind = Find<ComboBox>("RemindBox");
-            foreach (int m in minutes) remind.Items.Add(m == 0 ? "Kerak emas" : m + " daqiqa");
-            remind.SelectedIndex = Math.Max(0, Array.IndexOf(minutes, settings.RemindBefore));
-            remind.SelectionChanged += delegate { settings.RemindBefore = minutes[remind.SelectedIndex]; Changed(); };
+            remind.SelectionChanged += delegate
+            {
+                if (refreshingLists || remind.SelectedIndex < 0) return;
+                settings.RemindBefore = RemindMinutes[remind.SelectedIndex];
+                Changed();
+            };
 
             Bind("NotifyCheck", settings.Notifications, v => settings.Notifications = v);
             Bind("SoundCheck", settings.Sound, v => settings.Sound = v);
@@ -184,8 +207,8 @@ namespace NamozMonitor
         {
             Bind("AzanCheck", settings.Azan, v => { settings.Azan = v; if (!v) Raise(AzanStopRequested); });
             Bind("FajrSilentCheck", settings.FajrSilent, v => settings.FajrSilent = v);
-            BindFile("Azan", "Tanlanmagan — oddiy bildirishnoma", () => settings.AzanFile, v => settings.AzanFile = v);
-            BindFile("Fajr", "Tanlanmagan — umumiy azon chalinadi", () => settings.FajrAzanFile, v => settings.FajrAzanFile = v);
+            BindFile("Azan", "AzanEmpty", () => settings.AzanFile, v => settings.AzanFile = v);
+            BindFile("Fajr", "FajrEmpty", () => settings.FajrAzanFile, v => settings.FajrAzanFile = v);
             Find<Button>("AzanTest").Click += delegate { Raise(AzanTestRequested); };
             Find<Button>("AzanStop").Click += delegate { Raise(AzanStopRequested); };
         }
@@ -194,23 +217,30 @@ namespace NamozMonitor
         {
             Bind("RamadanCheck", settings.RamadanMode, v => settings.RamadanMode = v);
 
-            int[] minutes = { 0, 30, 45, 60, 90, 120 };
             var sahar = Find<ComboBox>("SaharBox");
-            foreach (int m in minutes) sahar.Items.Add(m == 0 ? "Kerak emas" : m + " daqiqa");
-            sahar.SelectedIndex = Math.Max(0, Array.IndexOf(minutes, settings.SaharRemind));
-            sahar.SelectionChanged += delegate { settings.SaharRemind = minutes[sahar.SelectedIndex]; Changed(); };
+            sahar.SelectionChanged += delegate
+            {
+                if (refreshingLists || sahar.SelectedIndex < 0) return;
+                settings.SaharRemind = SaharMinutes[sahar.SelectedIndex];
+                Changed();
+            };
 
             var offset = Find<ComboBox>("HijriBox");
-            for (int d = -Hijri.MaxOffset; d <= Hijri.MaxOffset; d++)
-                offset.Items.Add(d == 0 ? "Tuzatishsiz" : d.ToString("+0;-0") + " kun");
-            offset.SelectedIndex = settings.HijriOffset + Hijri.MaxOffset;
             offset.SelectionChanged += delegate
             {
+                if (refreshingLists || offset.SelectedIndex < 0) return;
                 settings.HijriOffset = offset.SelectedIndex - Hijri.MaxOffset;
                 RenderHijriInfo(DateTime.Now);
                 Changed();
             };
-            RenderHijriInfo(DateTime.Now);
+        }
+
+        static string[] HijriOffsetNames()
+        {
+            var names = new string[2 * Hijri.MaxOffset + 1];
+            for (int d = -Hijri.MaxOffset; d <= Hijri.MaxOffset; d++)
+                names[d + Hijri.MaxOffset] = d == 0 ? L.T("NoAdjustment") : L.F("DaysOffset", d.ToString("+0;-0"));
+            return names;
         }
 
         /// <summary>Today's date and the start of Ramadan, so the user can verify the adjustment.</summary>
@@ -219,10 +249,9 @@ namespace NamozMonitor
             hijriInfoDate = now.Date;
             int offset = settings.HijriOffset;
             string ramadan = Hijri.Month(now, offset) == Hijri.RamadanMonth
-                ? "Hozir Ramazon oyi."
-                : "Ramazon boshlanishi (taxminan): " + Hijri.NextRamadanStart(now, offset).ToString("dd.MM.yyyy") + ".";
-            Text("HijriInfo").Text = "Bugun: " + Hijri.Format(now, offset) + ". " + ramadan +
-                                     " Rasmiy e'lon farq qilsa, sanani tuzating.";
+                ? L.T("RamadanNow")
+                : L.F("RamadanStarts", Hijri.NextRamadanStart(now, offset).ToString("dd.MM.yyyy"));
+            Text("HijriInfo").Text = L.F("HijriToday", Hijri.Format(now, offset)) + " " + ramadan + " " + L.T("HijriHint");
         }
 
         static void Raise(Action handler)
@@ -230,23 +259,71 @@ namespace NamozMonitor
             if (handler != null) handler();
         }
 
-        void BindFile(string prefix, string empty, Func<string> get, Action<string> set)
+        void BuildLanguage()
+        {
+            L.Language = settings.Language;
+            var box = Find<ComboBox>("LanguageBox");
+            foreach (var name in L.LanguageNames) box.Items.Add(name);
+            box.SelectedIndex = Array.IndexOf(L.Codes, L.Language);
+            box.SelectionChanged += delegate
+            {
+                settings.Language = L.Language = L.Codes[box.SelectedIndex];
+                ApplyLanguage();
+                Raise(LanguageChanged);
+                Changed();
+            };
+        }
+
+        /// <summary>Switches all text to the current language without restarting the app.</summary>
+        void ApplyLanguage()
+        {
+            // This updates the {DynamicResource L.*} texts in XAML
+            foreach (var key in L.Table.Keys) Window.Resources["L." + key] = L.T(key);
+
+            for (int i = 0; i < 6; i++) tileNames[i].Text = offsetNames[i].Text = L.Prayer(i);
+            processHeader.Text = L.T("ProcessName");
+            refreshAzanNames();
+
+            refreshingLists = true;
+            Fill("CityBox", Array.ConvertAll(City.All, c => L.CityName(c.Name)),
+                Array.IndexOf(City.All, City.Find(settings.City)));
+            Fill("MadhabBox", new[] { L.T("Hanafi"), L.T("Shafi") }, settings.Shafi ? 1 : 0);
+            Fill("RemindBox", Array.ConvertAll(RemindMinutes, m => m == 0 ? L.T("RemindNone") : L.F("Minutes", m)),
+                Math.Max(0, Array.IndexOf(RemindMinutes, settings.RemindBefore)));
+            Fill("SortBox", new[] { L.T("SortRam"), L.T("SortCpu") },
+                Math.Max(0, Find<ComboBox>("SortBox").SelectedIndex));
+            Fill("SaharBox", Array.ConvertAll(SaharMinutes, m => m == 0 ? L.T("RemindNone") : L.F("Minutes", m)),
+                Math.Max(0, Array.IndexOf(SaharMinutes, settings.SaharRemind)));
+            Fill("HijriBox", HijriOffsetNames(), settings.HijriOffset + Hijri.MaxOffset);
+            refreshingLists = false;
+            RenderHijriInfo(DateTime.Now);
+        }
+
+        void Fill(string name, string[] items, int selected)
+        {
+            var box = Find<ComboBox>(name);
+            box.Items.Clear();
+            foreach (var item in items) box.Items.Add(item);
+            box.SelectedIndex = selected;
+        }
+
+        void BindFile(string prefix, string emptyKey, Func<string> get, Action<string> set)
         {
             var label = Text(prefix + "Name");
             Action refresh = () =>
             {
                 string file = get();
-                if (string.IsNullOrEmpty(file)) label.Text = empty;
-                else label.Text = System.IO.File.Exists(file) ? System.IO.Path.GetFileName(file) : "Fayl topilmadi — qayta tanlang";
+                if (string.IsNullOrEmpty(file)) label.Text = L.T(emptyKey);
+                else label.Text = System.IO.File.Exists(file) ? System.IO.Path.GetFileName(file) : L.T("FileMissing");
                 label.ToolTip = string.IsNullOrEmpty(file) ? null : file;
             };
-            refresh();
+            refreshAzanNames += refresh;
             Find<Button>(prefix + "Pick").Click += delegate
             {
                 var dialog = new Microsoft.Win32.OpenFileDialog
                 {
-                    Title = "Azon faylini tanlang",
-                    Filter = "Audio fayllar|*.mp3;*.wav;*.m4a;*.wma"
+                    Title = L.T("PickAzanTitle"),
+                    Filter = L.T("AudioFiles") + "|*.mp3;*.wav;*.m4a;*.wma"
                 };
                 if (dialog.ShowDialog(Window) != true) return;
                 set(dialog.FileName);
@@ -264,18 +341,16 @@ namespace NamozMonitor
         void BuildProcessList()
         {
             var sort = Find<ComboBox>("SortBox");
-            sort.Items.Add("RAM bo'yicha");
-            sort.Items.Add("CPU bo'yicha");
-            sort.SelectedIndex = 0;
             sort.SelectionChanged += delegate
             {
+                if (refreshingLists) return;
                 processAge.Reset();
                 if (PageChanged != null) PageChanged();
             };
 
             var list = Find<StackPanel>("ProcessList");
             list.Children.Add(ProcessRow(
-                new TextBlock { Text = "Nomi" }, new TextBlock { Text = "CPU" }, new TextBlock { Text = "RAM" }, true));
+                processHeader = new TextBlock(), new TextBlock { Text = "CPU" }, new TextBlock { Text = "RAM" }, true));
             for (int i = 0; i < ProcessRows; i++)
             {
                 processCells[i] = new[]
@@ -308,14 +383,14 @@ namespace NamozMonitor
             return row;
         }
 
-        /// <summary>Faqat "Tizim" sahifasi ko'rinib turganda, 2 soniyada bir marta.</summary>
+        /// <summary>Only while the System page is visible, once every 2 seconds.</summary>
         void RenderProcesses()
         {
             if (processAge.IsRunning && processAge.ElapsedMilliseconds < 1900) return;
             var items = processes.Sample();
             processAge.Restart();
 
-            // CPU hali o'lchanmagan bo'lsa RAM bo'yicha tartiblanadi
+            // Sort by RAM until CPU usage has been measured
             bool byCpu = Find<ComboBox>("SortBox").SelectedIndex == 1 && processes.HasCpu;
             items.Sort((a, b) => byCpu ? b.Cpu.CompareTo(a.Cpu) : b.Memory.CompareTo(a.Memory));
 
@@ -364,7 +439,7 @@ namespace NamozMonitor
 
             var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
             row.Children.Add(buttons);
-            row.Children.Add(new TextBlock { Text = PrayerCalculator.Names[index], VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(offsetNames[index] = new TextBlock { VerticalAlignment = VerticalAlignment.Center });
             return row;
         }
 
@@ -384,7 +459,7 @@ namespace NamozMonitor
             if (SettingsChanged != null) SettingsChanged();
         }
 
-        /// <summary>Grafik tarixi oyna yashirin bo'lsa ham yig'iladi (juda arzon).</summary>
+        /// <summary>Graph history is collected even while the window is hidden (very cheap).</summary>
         public void PushHistory(SystemStats stats)
         {
             cpuHistory.Push(stats.Cpu);
@@ -395,7 +470,7 @@ namespace NamozMonitor
 
         bool Shown(string page) { return Find<FrameworkElement>(page).Visibility == Visibility.Visible; }
 
-        /// <summary>Faqat ochiq sahifa yangilanadi.</summary>
+        /// <summary>Only the open page is updated.</summary>
         public void Render(DateTime now, SystemStats stats, DateTime[] today, PrayerStatus status, string countdown, Fast fast)
         {
             if (Shown("HomePage"))
@@ -420,15 +495,15 @@ namespace NamozMonitor
                 Find<Border>("Hero").Background = brush;
             }
 
-            string next = PrayerCalculator.Names[status.Next];
-            Text("DateText").Text = settings.City + " · " + now.ToString("dd.MM.yyyy") + " · " +
+            string next = L.Prayer(status.Next);
+            Text("DateText").Text = L.CityName(settings.City) + " · " + now.ToString("dd.MM.yyyy") + " · " +
                                     Hijri.Format(now, settings.HijriOffset);
-            Text("CurrentText").Text = (status.Current < 0 ? "Namoz oralig'i" : "Hozir " + PrayerCalculator.Names[status.Current] + " vaqti") +
-                                       " · " + next + "gacha";
+            Text("CurrentText").Text = (status.Current < 0 ? L.T("BetweenPrayers") : L.F("CurrentPrayer", L.Prayer(status.Current))) +
+                                       " · " + L.F("UntilPrayer", next);
             Text("CountdownText").Text = countdown;
             Text("NextText").Text = next + " — " + status.NextTime.ToString("HH:mm");
             Text("ClockText").Text = now.ToString("HH:mm:ss");
-            Text("PercentText").Text = (status.Progress * 100).ToString("0") + "% o'tdi";
+            Text("PercentText").Text = L.F("Elapsed", (status.Progress * 100).ToString("0"));
             heroRing.Value = status.Progress;
 
             for (int i = 0; i < 6; i++)
@@ -439,15 +514,16 @@ namespace NamozMonitor
 
             Text("CpuText").Text = stats.Cpu.ToString("0") + "%";
             cpuRing.Value = stats.Cpu / 100;
-            Text("CpuDetail").Text = Environment.ProcessorCount + " yadro";
+            Text("CpuDetail").Text = L.F("Cores", Environment.ProcessorCount);
             Text("RamText").Text = stats.RamPercent.ToString("0") + "%";
             ramRing.Value = stats.RamPercent / 100;
             Text("RamDetail").Text = stats.RamUsedGb.ToString("0.0") + " / " + stats.RamTotalGb.ToString("0.0") + " GB";
 
-            Text("NetState").Text = stats.Online ? "Ulangan" : "Tarmoq yo'q";
+            Text("NetState").Text = L.T(stats.Online ? "Online" : "Offline");
             Text("DownText").Text = "↓ " + SystemStats.FormatSpeed(stats.DownBytesPerSec, settings.Bits);
             Text("UpText").Text = "↑ " + SystemStats.FormatSpeed(stats.UpBytesPerSec, settings.Bits);
-            Text("TrafficText").Text = "Bugun:  " + Usage(traffic.Day(now)) + "\nShu oy:  " + Usage(traffic.Month(now));
+            Text("TrafficText").Text = L.T("Today") + ":  " + Usage(traffic.Day(now)) +
+                                       "\n" + L.T("ThisMonth") + ":  " + Usage(traffic.Month(now));
             homeGraph.InvalidateVisual();
         }
 
@@ -456,9 +532,8 @@ namespace NamozMonitor
         {
             Find<Border>("RamadanCard").Visibility = fast == null ? Visibility.Collapsed : Visibility.Visible;
             if (fast == null) return;
-            Text("RamadanDay").Text = "Ramazon, " + fast.Day + "-kun";
-            Text("RamadanTimes").Text = "Saharlik " + fast.SaharEnd.ToString("HH:mm") +
-                                        " gacha · Iftor " + fast.IftarTime.ToString("HH:mm");
+            Text("RamadanDay").Text = L.F("RamadanDay", fast.Day);
+            Text("RamadanTimes").Text = L.F("FastTimes", fast.SaharEnd.ToString("HH:mm"), fast.IftarTime.ToString("HH:mm"));
             Text("RamadanLabel").Text = fast.Label;
             Text("RamadanCountdown").Text = PrayerScheduler.Countdown(fast.Target - now, true);
         }
@@ -470,10 +545,10 @@ namespace NamozMonitor
                                       stats.RamUsedGb.ToString("0.0") + " / " + stats.RamTotalGb.ToString("0.0") + " GB";
             Text("NetBigText").Text = "↓ " + SystemStats.FormatSpeed(stats.DownBytesPerSec, settings.Bits) +
                                       "    ↑ " + SystemStats.FormatSpeed(stats.UpBytesPerSec, settings.Bits);
-            Text("PeakText").Text = "Eng yuqori: ↓ " + SystemStats.FormatSpeed(downHistory.Max, settings.Bits) +
+            Text("PeakText").Text = L.T("Peak") + ": ↓ " + SystemStats.FormatSpeed(downHistory.Max, settings.Bits) +
                                     " · ↑ " + SystemStats.FormatSpeed(upHistory.Max, settings.Bits) +
-                                    "\nBugun: " + Usage(traffic.Day(DateTime.Now)) +
-                                    "\nShu oy: " + Usage(traffic.Month(DateTime.Now));
+                                    "\n" + L.T("Today") + ": " + Usage(traffic.Day(DateTime.Now)) +
+                                    "\n" + L.T("ThisMonth") + ": " + Usage(traffic.Month(DateTime.Now));
             RenderProcesses();
             cpuGraph.InvalidateVisual();
             ramGraph.InvalidateVisual();

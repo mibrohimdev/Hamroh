@@ -1,4 +1,4 @@
-# build.ps1 va test.ps1 uchun umumiy kompilyator sozlamalari.
+# Compiler settings shared by build.ps1 and test.ps1.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $fx = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
@@ -8,7 +8,9 @@ $csc = "$fx\csc.exe"
 $refs = @(
     "$fx\WPF\PresentationFramework.dll", "$fx\WPF\PresentationCore.dll", "$fx\WPF\WindowsBase.dll",
     "$fx\System.Xaml.dll", "$fx\System.dll", "$fx\System.Core.dll", "$fx\System.Drawing.dll",
-    "$fx\System.Windows.Forms.dll", "$fx\System.Runtime.dll", "$fx\System.Runtime.WindowsRuntime.dll",
+    "$fx\WPF\UIAutomationClient.dll", "$fx\WPF\UIAutomationTypes.dll",
+    "$fx\System.Windows.Forms.dll","$fx\System.Runtime.dll", "$fx\System.Runtime.WindowsRuntime.dll",
+    "$fx\System.Runtime.InteropServices.WindowsRuntime.dll",
     "$winmd\Windows.Foundation.winmd", "$winmd\Windows.Data.winmd", "$winmd\Windows.UI.winmd"
 ) | ForEach-Object { "/reference:$_" }
 

@@ -119,6 +119,21 @@ namespace NamozMonitor.Tests
         }
 
         [Test]
+        static void RamadanTextsFollowTheLanguage()
+        {
+            try
+            {
+                L.Language = "uz-Cyrl";
+                Assert.Equal("1-Рамазон 1448", Hijri.Format(First, 0));
+                L.Language = "ru";
+                Assert.Equal("1 Рамадан 1448", Hijri.Format(First, 0));
+                var iftar = new PrayerEvent { Prayer = PrayerCalculator.Maghrib, Fasting = true };
+                Assert.Equal("Время ифтара — Магриб", iftar.Title(0));
+            }
+            finally { L.Language = "uz"; }
+        }
+
+        [Test]
         static void RamadanSettingsSurviveSaveAndLoad()
         {
             using (var temp = new TempFolder())

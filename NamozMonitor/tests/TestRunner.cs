@@ -29,7 +29,7 @@ namespace NamozMonitor.Tests
         }
     }
 
-    /// <summary>Har bir test uchun alohida vaqtinchalik papka: haqiqiy sozlamalarga tegilmaydi.</summary>
+    /// <summary>A separate temporary folder per test: real settings are not touched.</summary>
     sealed class TempFolder : IDisposable
     {
         readonly string path = Path.Combine(Path.GetTempPath(), "NamozMonitorTests-" + Guid.NewGuid().ToString("N"));
@@ -40,7 +40,7 @@ namespace NamozMonitor.Tests
 
     public static class TestRunner
     {
-        /// <summary>[Test] belgili barcha statik metodlarni topib ishga tushiradi.</summary>
+        /// <summary>Finds and runs all static methods marked with [Test].</summary>
         [STAThread]
         public static int Main()
         {

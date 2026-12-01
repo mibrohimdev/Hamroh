@@ -9,22 +9,23 @@ namespace NamozMonitor
         public City(string name, double lat, double lon) { Name = name; Lat = lat; Lon = lon; }
         public override string ToString() { return Name; }
 
+        // Coordinates from the islom.uz region list: new.islom.uz/api/v1/regions
         public static readonly City[] All =
         {
-            new City("Toshkent", 41.2995, 69.2401),
-            new City("Andijon", 40.7821, 72.3442),
-            new City("Namangan", 40.9983, 71.6726),
-            new City("Farg'ona", 40.3864, 71.7864),
-            new City("Qo'qon", 40.5286, 70.9425),
-            new City("Guliston", 40.4897, 68.7842),
-            new City("Jizzax", 40.1158, 67.8422),
-            new City("Samarqand", 39.6542, 66.9597),
-            new City("Buxoro", 39.7747, 64.4286),
-            new City("Navoiy", 40.0844, 65.3792),
-            new City("Qarshi", 38.8606, 65.7891),
-            new City("Termiz", 37.2242, 67.2783),
-            new City("Urganch", 41.5500, 60.6333),
-            new City("Nukus", 42.4531, 59.6103)
+            new City("Toshkent", 41.300872, 69.241813),
+            new City("Andijon", 40.786215, 72.328205),
+            new City("Namangan", 41.005175, 71.643583),
+            new City("Farg'ona", 40.376952, 71.793129),
+            new City("Qo'qon", 40.535509, 70.937948),
+            new City("Guliston", 40.492550, 68.777611),
+            new City("Jizzax", 40.122196, 67.873275),
+            new City("Samarqand", 39.650650, 66.976460),
+            new City("Buxoro", 39.772300, 64.423324),
+            new City("Navoiy", 40.102403, 65.367579),
+            new City("Qarshi", 38.830248, 65.778764),
+            new City("Termiz", 37.258528, 67.308346),
+            new City("Urganch", 41.553823, 60.620611),
+            new City("Nukus", 42.471325, 59.616820)
         };
 
         public static City Find(string name)
@@ -35,94 +36,161 @@ namespace NamozMonitor
     }
 
     /// <summary>
-    /// Namoz vaqtlari astronomik formula bo'yicha, internetsiz hisoblanadi.
-    /// Standart parametrlar islom.uz Toshkent taqvimiga moslangan.
+    /// The same calculation as islom.uz. The site does not fetch times from a server; it computes
+    /// them in the browser with adhan-js (Fajr and Isha 15.5°, Maghrib +4 minutes, Asr: Hanafi).
+    /// Below is a C# port of that algorithm (adhan-js, MIT, Batoul Apps; J. Meeus formulas),
+    /// so no internet is needed. Choosing Shafi'i changes only Asr.
     /// </summary>
     public static class PrayerCalculator
     {
         public static readonly string[] Names = { "Bomdod", "Quyosh", "Peshin", "Asr", "Shom", "Xufton" };
         public const int Fajr = 0, Sunrise = 1, Maghrib = 4;
 
-        const double FajrAngle = 15.5, IshaAngle = 15.5, HorizonAngle = 0.833, AsrShadow = 2; // Hanafiy
+        const double FajrAngle = 15.5, IshaAngle = 15.5, SunAltitude = -50.0 / 60;
         static readonly int[] BaseMinutes = { 0, 0, 0, 0, 4, 0 };
 
-        public static DateTime[] Calculate(DateTime date, double lat, double lon, double utcOffsetHours, int[] userOffsets)
+        public static DateTime[] Calculate(DateTime date, double lat, double lon, double utcOffsetHours, int[] userOffsets,
+                                           bool shafi = false)
         {
-            double jd = Julian(date.Year, date.Month, date.Day) - lon / 360.0;
-            double[] t =
-            {
-                AngleTime(jd, lat, FajrAngle, 5, true),
-                AngleTime(jd, lat, HorizonAngle, 6, true),
-                MidDay(jd, 12),
-                AsrTime(jd, lat, 13),
-                AngleTime(jd, lat, HorizonAngle, 18, false),
-                AngleTime(jd, lat, IshaAngle, 18, false)
-            };
+            var day = new SolarDay(date.Date, lat, lon);
+            double sunrise = day.TimeAt(SunAltitude, false);
+            double sunset = day.TimeAt(SunAltitude, true);
+            double fajr = day.TimeAt(-FajrAngle, false);
+            double isha = day.TimeAt(-IshaAngle, true);
+
+            // Limit for far northern latitudes: half of the night
+            double night = new SolarDay(date.Date.AddDays(1), lat, lon).TimeAt(SunAltitude, false) + 24 - sunset;
+            if (double.IsNaN(fajr) || fajr < sunrise - night / 2) fajr = sunrise - night / 2;
+            if (double.IsNaN(isha) || isha > sunset + night / 2) isha = sunset + night / 2;
+
+            // Asr: the extra shadow length equals the object's height for Shafi'i, twice that for Hanafi
+            double shadow = (shafi ? 1 : 2) + Math.Tan(Rad(Math.Abs(lat - day.Declination)));
+            double asr = day.TimeAt(Deg(Math.Atan(1 / shadow)), true);
+
+            double[] t = { fajr, sunrise, day.Transit, asr, sunset, isha };
             var result = new DateTime[t.Length];
             for (int i = 0; i < t.Length; i++)
             {
-                double minutes = (t[i] + utcOffsetHours - lon / 15.0) * 60 + BaseMinutes[i];
+                // t is in UTC hours. Truncated to seconds first, then rounded to the nearest minute
+                double minutes = Math.Floor((Math.Floor(t[i] * 3600) + 30) / 60);
+                minutes += Math.Round(utcOffsetHours * 60) + BaseMinutes[i];
                 if (userOffsets != null) minutes += userOffsets[i];
-                result[i] = date.Date.AddMinutes(Math.Round(minutes));
+                result[i] = date.Date.AddMinutes(minutes);
             }
             return result;
         }
 
-        static double Julian(int y, int m, int d)
-        {
-            if (m <= 2) { y--; m += 12; }
-            int a = y / 100, b = 2 - a + a / 4;
-            return Math.Floor(365.25 * (y + 4716)) + Math.Floor(30.6001 * (m + 1)) + d + b - 1524.5;
-        }
-
         static double Rad(double d) { return d * Math.PI / 180; }
         static double Deg(double r) { return r * 180 / Math.PI; }
-        static double Wrap(double v, double max) { v %= max; return v < 0 ? v + max : v; }
+        static double Wrap(double v, double max) { return v - max * Math.Floor(v / max); }
 
-        static void Sun(double jd, out double declination, out double equation)
+        static double HalfTurn(double angle)
         {
-            double days = jd - 2451545.0;
-            double g = Rad(Wrap(357.529 + 0.98560028 * days, 360));
-            double q = Wrap(280.459 + 0.98564736 * days, 360);
-            double l = Rad(Wrap(q + 1.915 * Math.Sin(g) + 0.020 * Math.Sin(2 * g), 360));
-            double e = Rad(23.439 - 0.00000036 * days);
-            double ra = Wrap(Deg(Math.Atan2(Math.Cos(e) * Math.Sin(l), Math.Cos(l))) / 15, 24);
-            equation = q / 15 - ra;
-            declination = Deg(Math.Asin(Math.Sin(e) * Math.Sin(l)));
+            return angle >= -180 && angle <= 180 ? angle : angle - 360 * Math.Round(angle / 360);
         }
 
-        static double MidDay(double jd, double hour)
+        static double Interpolate(double value, double a, double b, double n)
         {
-            double d, eq;
-            Sun(jd + hour / 24, out d, out eq);
-            return Wrap(12 - eq, 24);
+            return value + n / 2 * (a + b + n * (b - a));
         }
 
-        static double AngleTime(double jd, double lat, double angle, double hour, bool beforeNoon)
+        /// <summary>The sun's position on the given Julian day.</summary>
+        sealed class Sun
         {
-            double d, eq;
-            Sun(jd + hour / 24, out d, out eq);
-            double cos = (-Math.Sin(Rad(angle)) - Math.Sin(Rad(d)) * Math.Sin(Rad(lat))) /
-                         (Math.Cos(Rad(d)) * Math.Cos(Rad(lat)));
-            double span = Deg(Math.Acos(Math.Max(-1, Math.Min(1, cos)))) / 15;
-            return MidDay(jd, hour) + (beforeNoon ? -span : span);
+            public readonly double Declination, RightAscension, SiderealTime;
+
+            public Sun(double jd)
+            {
+                double c = (jd - 2451545.0) / 36525;
+                double meanLongitude = Wrap(280.4664567 + 36000.76983 * c + 0.0003032 * c * c, 360);
+                double moonLongitude = Wrap(218.3165 + 481267.8813 * c, 360);
+                double node = Wrap(125.04452 - 1934.136261 * c + 0.0020708 * c * c + c * c * c / 450000, 360);
+                double anomaly = Rad(Wrap(357.52911 + 35999.05029 * c - 0.0001537 * c * c, 360));
+                double center = (1.914602 - 0.004817 * c - 0.000014 * c * c) * Math.Sin(anomaly) +
+                                (0.019993 - 0.000101 * c) * Math.Sin(2 * anomaly) +
+                                0.000289 * Math.Sin(3 * anomaly);
+                double correction = Rad(125.04 - 1934.136 * c);
+                double longitude = Rad(Wrap(meanLongitude + center - 0.00569 - 0.00478 * Math.Sin(correction), 360));
+
+                double meanSidereal = Wrap(280.46061837 + 360.98564736629 * (jd - 2451545.0) +
+                                           0.000387933 * c * c - c * c * c / 38710000, 360);
+                double nutation = (-17.2 * Math.Sin(Rad(node)) - 1.32 * Math.Sin(2 * Rad(meanLongitude)) -
+                                   0.23 * Math.Sin(2 * Rad(moonLongitude)) + 0.21 * Math.Sin(2 * Rad(node))) / 3600;
+                double obliquityNutation = (9.2 * Math.Cos(Rad(node)) + 0.57 * Math.Cos(2 * Rad(meanLongitude)) +
+                                            0.10 * Math.Cos(2 * Rad(moonLongitude)) - 0.09 * Math.Cos(2 * Rad(node))) / 3600;
+                double meanObliquity = 23.439291 - 0.013004167 * c - 0.0000001639 * c * c + 0.0000005036 * c * c * c;
+                double obliquity = Rad(meanObliquity + 0.00256 * Math.Cos(correction));
+
+                Declination = Deg(Math.Asin(Math.Sin(obliquity) * Math.Sin(longitude)));
+                RightAscension = Wrap(Deg(Math.Atan2(Math.Cos(obliquity) * Math.Sin(longitude), Math.Cos(longitude))), 360);
+                SiderealTime = meanSidereal + nutation * Math.Cos(Rad(meanObliquity + obliquityNutation));
+            }
         }
 
-        static double AsrTime(double jd, double lat, double hour)
+        /// <summary>The sun's movement over one day. Results are in UTC hours.</summary>
+        sealed class SolarDay
         {
-            double d, eq;
-            Sun(jd + hour / 24, out d, out eq);
-            double angle = -Deg(Math.Atan(1 / (AsrShadow + Math.Tan(Rad(Math.Abs(lat - d))))));
-            return AngleTime(jd, lat, angle, hour, false);
+            readonly Sun today, previous, next;
+            readonly double lat, lon, approximateTransit;
+
+            public SolarDay(DateTime date, double lat, double lon)
+            {
+                // The Julian day of 2000-01-01 00:00 UTC is 2451544.5
+                double jd = 2451544.5 + (date - new DateTime(2000, 1, 1)).TotalDays;
+                today = new Sun(jd);
+                previous = new Sun(jd - 1);
+                next = new Sun(jd + 1);
+                this.lat = lat;
+                this.lon = lon;
+                approximateTransit = Wrap((today.RightAscension - lon - today.SiderealTime) / 360, 1);
+            }
+
+            public double Declination { get { return today.Declination; } }
+
+            public double Transit
+            {
+                get
+                {
+                    double m = approximateTransit;
+                    return (m - HalfTurn(LocalHourAngle(m)) / 360) * 24;
+                }
+            }
+
+            double LocalHourAngle(double m)
+            {
+                // Differences must stay positive even when right ascension passes 360°
+                double ascension = Interpolate(today.RightAscension,
+                    Wrap(today.RightAscension - previous.RightAscension, 360),
+                    Wrap(next.RightAscension - today.RightAscension, 360), m);
+                return Wrap(today.SiderealTime + 360.985647 * m, 360) + lon - Wrap(ascension, 360);
+            }
+
+            /// <summary>The time when the sun is at the given altitude relative to the horizon.</summary>
+            public double TimeAt(double altitude, bool afterTransit)
+            {
+                double cos = (Math.Sin(Rad(altitude)) - Math.Sin(Rad(lat)) * Math.Sin(Rad(today.Declination))) /
+                             (Math.Cos(Rad(lat)) * Math.Cos(Rad(today.Declination)));
+                double span = Deg(Math.Acos(cos)) / 360;
+                double m = approximateTransit + (afterTransit ? span : -span);
+
+                double hour = Rad(LocalHourAngle(m));
+                double declination = Rad(Interpolate(today.Declination,
+                    today.Declination - previous.Declination, next.Declination - today.Declination, m));
+                double actual = Deg(Math.Asin(Math.Sin(Rad(lat)) * Math.Sin(declination) +
+                                              Math.Cos(Rad(lat)) * Math.Cos(declination) * Math.Cos(hour)));
+                double delta = (actual - altitude) /
+                               (360 * Math.Cos(declination) * Math.Cos(Rad(lat)) * Math.Sin(hour));
+                return (m + delta) * 24;
+            }
         }
     }
 
     public sealed class PrayerStatus
     {
-        public int Current;      // -1: hozir farz namoz vaqti emas (Quyosh — Peshin oralig'i)
+        public int Current;      // -1: not an obligatory prayer time now (between Sunrise and Dhuhr)
         public int Next;
         public DateTime NextTime;
-        public double Progress;  // joriy oraliqning o'tgan qismi, 0..1
+        public double Progress;  // elapsed share of the current interval, 0..1
 
         public static PrayerStatus Get(DateTime now, DateTime[] yesterday, DateTime[] today, DateTime[] tomorrow)
         {

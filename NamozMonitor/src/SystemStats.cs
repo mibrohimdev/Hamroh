@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 namespace NamozMonitor
 {
     /// <summary>
-    /// CPU, RAM va tarmoq tezligi to'g'ridan-to'g'ri Win32 API orqali o'qiladi.
-    /// PerformanceCounter / WMI ishlatilmaydi — ular ancha og'ir.
+    /// CPU, RAM and network speed are read directly through the Win32 API.
+    /// PerformanceCounter / WMI are not used — they are much heavier.
     /// </summary>
     public sealed class SystemStats : IDisposable
     {
@@ -25,7 +25,7 @@ namespace NamozMonitor
         [DllImport("iphlpapi.dll")]
         static extern uint GetIfEntry2(IntPtr row);
 
-        // MIB_IF_ROW2 tuzilmasidagi kerakli maydonlar joyi
+        // Offsets of the needed fields in the MIB_IF_ROW2 structure
         const int RowSize = 1352, IndexOffset = 8, InOctetsOffset = 1208, OutOctetsOffset = 1280;
 
         readonly IntPtr row = Marshal.AllocHGlobal(RowSize);
@@ -43,7 +43,7 @@ namespace NamozMonitor
         public double DownBytesPerSec { get; private set; }
         public double UpBytesPerSec { get; private set; }
         public bool Online { get; private set; }
-        /// <summary>Oxirgi o'lchovdan beri o'tgan baytlar (sarf hisobi uchun).</summary>
+        /// <summary>Bytes since the last sample (for traffic totals).</summary>
         public long DownDelta { get; private set; }
         public long UpDelta { get; private set; }
 
@@ -59,7 +59,7 @@ namespace NamozMonitor
         {
             long idle, kernel, user;
             if (!GetSystemTimes(out idle, out kernel, out user)) return;
-            long total = kernel + user; // kernel vaqti idle'ni ham o'z ichiga oladi
+            long total = kernel + user; // kernel time includes idle time
             long dt = total - lastTotal, di = idle - lastIdle;
             if (lastTotal != 0 && dt > 0)
                 Cpu = Math.Max(0, Math.Min(100, 100.0 * (dt - di) / dt));
@@ -80,8 +80,8 @@ namespace NamozMonitor
 
         void SampleNetwork()
         {
-            // Faqat internetga chiqayotgan adapter o'lchanadi (virtual adapterlar ikki marta sanalmaydi).
-            // GetBestInterface faqat marshrut jadvalini o'qiydi, paket yubormaydi.
+            // Only the internet-facing adapter is measured (virtual adapters are not counted twice).
+            // GetBestInterface only reads the routing table; it sends no packets.
             uint index;
             long now = clock.ElapsedMilliseconds;
             if (GetBestInterface(0x08080808, out index) != 0)

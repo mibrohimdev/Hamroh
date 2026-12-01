@@ -1,77 +1,332 @@
 # Namoz Monitor
 
-Windows 11 uchun yengil dastur: namoz vaqtlari, vazifalar panelidagi vidjet va tizim monitoringi.
-C# (WPF, .NET Framework 4.8). Tashqi kutubxonalar ishlatilmaydi.
+A lightweight Windows 11 app with prayer times, a taskbar widget and system monitoring.
 
-## Imkoniyatlar
+![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-0078D4)
+![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
+![Language](https://img.shields.io/badge/language-C%23%205-239120)
 
-- Namoz vaqtlari internetsiz hisoblanadi (14 shahar), eslatma bildirishnomalari va azon ovozi
-- Soat yonidagi vidjet: internet tezligi, CPU, RAM, keyingi namoz
-- CPU, RAM va internet grafiklari, eng ko'p resurs ishlatayotgan dasturlar
-- Kunlik va oylik trafik hisobi
-- Fonda ishlash, Windows bilan birga ishga tushish
+- **Prayer times are calculated offline.**
+- **No build tools to install:** it builds with the C# compiler that ships with Windows.
+- **No third-party libraries**, and the app code makes no internet requests.
 
-## Yig'ish va ishga tushirish
+> [!NOTE]
+> The user interface is available in **Uzbek (Latin and Cyrillic) and Russian**. Uzbek (Latin)
+> is the default; you can change it in settings under **Til** (Language). This README shows UI
+> labels as they appear in Uzbek (Latin), followed by an English translation.
 
-Visual Studio yoki .NET SDK shart emas: Windows ichidagi kompilyator ishlatiladi.
+## Contents
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\NamozMonitor\build.ps1
-```
+- [Features](#features)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Usage](#usage)
+- [Prayer time accuracy](#prayer-time-accuracy)
+- [Data and privacy](#data-and-privacy)
+- [Uninstall](#uninstall)
+- [Limitations](#limitations)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
 
-Natija: `NamozMonitor\dist\NamozMonitor.exe` (yonidagi `.config` fayli bilan birga saqlanadi).
-Qayta yig'ishdan oldin ishlab turgan dasturdan chiqing.
+## Features
 
-| Parametr | Vazifasi |
+### Prayer times
+
+- 14 cities in Uzbekistan: Toshkent, Andijon, Namangan, Farg'ona, Qo'qon, Guliston, Jizzax,
+  Samarqand, Buxoro, Navoiy, Qarshi, Termiz, Urganch and Nukus.
+- A countdown to the next time and the progress of the current interval.
+- A notification when a prayer time begins, plus an optional reminder 5, 10, 15, 20 or
+  30 minutes earlier. Sunrise is shown but never announced.
+- Azan playback from an audio file you choose (`mp3`, `wav`, `m4a`, `wma`).
+  Fajr can use a separate file or stay silent.
+- Per-time adjustment from -30 to +30 minutes.
+
+### Ramadan mode
+
+- The Hijri date, based on the Umm al-Qura calendar. The officially announced start of a month
+  may differ, so you can shift the date by up to 2 days.
+- During Ramadan, a card counts down to the end of sahar or to iftar, and notifications name
+  sahar and iftar.
+- An optional sahar wake-up reminder 30, 45, 60, 90 or 120 minutes before Fajr (45 by default).
+- The mode is on by default and has an effect only during Ramadan.
+
+### Taskbar widget
+
+- Download and upload speed, CPU, RAM and the time left until the next prayer.
+- Never covers app buttons. When the taskbar fills up, it first drops the network speed, then
+  CPU and RAM, and hides only if even the prayer time doesn't fit.
+- Hides itself when a full-screen app is active or the taskbar is hidden.
+
+### System monitoring
+
+- CPU, RAM and network speed graphs for the last 60 seconds.
+- The top 12 apps by RAM or CPU usage. Processes with the same name are grouped.
+  No administrator rights are required.
+- Daily and monthly traffic totals.
+- An optional alert when CPU or RAM stays at 90% or higher for about 30 seconds,
+  with at least 10 minutes between alerts. It is off by default.
+
+### Windows integration
+
+- Light and dark mode and the system accent color. Windows build 22621 or newer also gets
+  the Mica backdrop.
+- Notifications appear as the app's own banner in the bottom-right corner, with the full text, and
+  are also kept in the Windows notification center. Prayer notifications and reminders stay on
+  screen until you close them or they become outdated; other banners close after 10 seconds.
+- Notifications with sound play the app's own bell chime instead of a Windows system sound.
+
+## Requirements
+
+| Requirement | Notes |
 |---|---|
-| `--tray` | Oyna ochmasdan, fonda ishga tushadi |
-| `--no-autostart` | Avto-start sozlamasiga tegmaydi (sinov uchun) |
+| Windows 11, 64-bit | The app is built for `x64` and targets Windows 11 |
+| .NET Framework 4.8 | Included with Windows 11 |
+| Git (optional) | Only needed to clone the repository |
 
-Birinchi oddiy ishga tushishda avto-start yoqiladi; uni sozlamalardan o'chirish mumkin.
+You don't need Visual Studio or the .NET SDK.
 
-## Testlar
+## Quick start
+
+The repository doesn't include a prebuilt executable, so you build the app yourself.
+
+1. Clone the repository and enter the folder:
+
+   ```powershell
+   git clone https://github.com/mibrohimdev/TaqvimWinget-.git
+   ```
+
+   ```powershell
+   cd TaqvimWinget-
+   ```
+
+2. Build:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\NamozMonitor\build.ps1
+   ```
+
+   `-ExecutionPolicy Bypass` applies to this run only. It doesn't change your system settings.
+
+3. Run:
+
+   ```powershell
+   .\NamozMonitor\dist\NamozMonitor.exe
+   ```
+
+If you move the app elsewhere, keep `NamozMonitor.exe` and `NamozMonitor.exe.config` together.
+
+> [!IMPORTANT]
+> The first run **enables auto-start**, so the app launches in the background when you sign in
+> to Windows. You can turn this off in settings. To prevent it from being enabled at all,
+> pass `--no-autostart` on the first run.
+
+### Command-line options
+
+| Option | Effect |
+|---|---|
+| `--tray` | Starts in the background without opening the main window (used by auto-start) |
+| `--no-autostart` | Skips the automatic auto-start setup for this run (useful for testing) |
+
+Only one instance runs at a time. Launching the app again opens the window of the running instance.
+
+## Usage
+
+Closing the window **doesn't quit** the app. It keeps running in the background.
+The window has three pages: **Asosiy** (Home), **Tizim** (System) and **Sozlama** (Settings).
+
+| Action | How to do it |
+|---|---|
+| Open the window | Left-click the widget or the tray icon |
+| Move the widget | Drag it left or right |
+| Reset the widget position | Right-click the widget → **Joyini tiklash** (Reset position) |
+| Show or hide the widget | Tray menu → **Vidjetni ko'rsatish / yashirish** (Show / hide widget) |
+| Stop the azan | Tray or widget menu → **Azonni to'xtatish** (Stop azan), or **To'xtatish** (Stop) in settings |
+| Quit the app | Tray or widget menu → **Chiqish** (Exit), or **Dasturdan chiqish** (Quit app) in settings |
+
+In settings you can choose the language, city, madhab (Hanafi or Shafi'i), reminder time, notification and azan options, time
+adjustments, auto-start, the widget and the speed unit (KB/s or Mbit/s).
+Changes are saved immediately.
+
+Good to know:
+
+- No azan audio is bundled with the app. Nothing plays until you select a file.
+- Turning off **Namoz bildirishnomalari** (Prayer notifications) doesn't mute the azan.
+  It has its own switch, **Namoz vaqtida azon chalinsin** (Play azan at prayer time).
+- After the computer wakes from sleep, events that are 2 minutes or more overdue are skipped,
+  including their azan.
+
+## Prayer time accuracy
+
+Times follow [islom.uz](https://islom.uz/taqvim/oylik). When checked on November 30, 2026, the
+site didn't download its timetable. It calculated it in the browser with the
+[adhan-js](https://github.com/batoulapps/adhan-js) library. The app contains a C# port of that
+algorithm and uses the coordinates from the site's region list, so it works offline.
+
+| Parameter | Value |
+|---|---|
+| Fajr angle | 15.5° |
+| Isha angle | 15.5° |
+| Asr | Hanafi (shadow factor 2, default) or Shafi'i (shadow factor 1) |
+| Sun altitude for sunrise and Maghrib | -0.833° |
+| Maghrib adjustment | +4 minutes |
+
+Choose the madhab in settings under **Mazhab (Asr vaqti)** (Madhab, Asr time). It changes only
+Asr. islom.uz shows the Hanafi time only. The Shafi'i time is what the same library returns
+with its Shafi'i setting.
+
+The tests require an exact match, to the minute, for:
+
+- Tashkent on 5 days of the site's November 2026 monthly page.
+- Reference values produced by running the site's own calculation code: Tashkent, Andijon,
+  Nukus and Termiz on 7 dates each, from January 2026 to February 2028.
+
+> [!NOTE]
+> The app doesn't read islom.uz at run time. If the site changes its method or coordinates, the
+> app has to be updated. If your mosque's timetable differs, use **Vaqtlarni tuzatish**
+> (Adjust times) in settings.
+
+The calculation uses your computer's time zone. Choosing a city doesn't change it, so make sure
+the Windows time zone is correct (UTC+5 for Uzbekistan).
+
+## Data and privacy
+
+The app code has no internet requests, telemetry or automatic updates. Network speed comes from
+the adapter counters exposed by the Windows API. To find the adapter that connects to the
+internet, the app only looks up the routing table. No packets are sent.
+
+Files are stored in `%APPDATA%\NamozMonitor`:
+
+| File | Contents |
+|---|---|
+| `settings.txt` | Settings, including the paths of your selected azan files |
+| `traffic.txt` | Daily traffic. Entries older than 400 days are dropped when the file is saved |
+| `error.log` | Unhandled UI errors. Once it exceeds 256 KB, the next error starts a new log |
+
+`settings.txt` and `traffic.txt` are written to a temporary file first, which then replaces the
+original. This protects the old file if a write is interrupted. Traffic is saved once a minute,
+when you quit the app and when the Windows session ends.
+
+The app writes the following to the current user's registry (`HKEY_CURRENT_USER`):
+
+| Key | Purpose |
+|---|---|
+| `Software\Microsoft\Windows\CurrentVersion\Run`, value `NamozMonitor` | Auto-start (present only when enabled) |
+| `Software\Classes\AppUserModelId\NamozMonitor.App` | Shows the app name on notifications (written on every launch) |
+
+If you move the app while auto-start is enabled, run it once from the new location to update the
+auto-start path.
+
+## Uninstall
+
+1. In settings, turn off **Windows bilan birga fonda ishga tushsin** (Start in the background with Windows).
+2. Click **Dasturdan chiqish** (Quit app).
+3. Delete the app files (`NamozMonitor.exe` and `NamozMonitor.exe.config`).
+4. Optional: delete the `%APPDATA%\NamozMonitor` folder and the
+   `HKEY_CURRENT_USER\Software\Classes\AppUserModelId\NamozMonitor.App` registry key.
+   Deleting the folder also removes your settings and traffic history.
+
+## Limitations
+
+- The widget appears on the primary monitor only. Windows 11 doesn't allow widgets inside the
+  taskbar, so the widget is a separate window placed on top of it.
+- Traffic is counted only while the app is running. It includes all traffic on the
+  internet-facing adapter, including local network traffic, so totals may differ from your
+  provider's figures.
+- The city list is fixed. You can't enter custom coordinates.
+- The user interface isn't available in English.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| `build.ps1` fails | Quit the running app first (**Chiqish**), because an open executable can't be overwritten. Otherwise, check the compiler output |
+| No notifications | Click **Sinov bildirishnomasini yuborish** (Send test notification) in settings. Check that prayer notifications are turned on there, and check `error.log` |
+| The azan doesn't play | Make sure a file is selected and still exists, then click **Eshitib ko'rish** (Preview) |
+| The widget is missing | Make sure it's enabled in settings. It stays hidden in full-screen mode or while the taskbar is hidden, and when app buttons leave no room for it. Try resetting its position |
+| Times are off by hours | Check the Windows time zone |
+| Times are off by a few minutes | Check the selected city and add a per-time adjustment if needed |
+| Unexpected errors | Look in `%APPDATA%\NamozMonitor\error.log` |
+
+Report bugs through [GitHub Issues](https://github.com/mibrohimdev/TaqvimWinget-/issues).
+Include your Windows version and the steps to reproduce the problem. Before attaching
+`error.log`, check that it doesn't contain personal information such as file paths.
+
+## Development
+
+The app uses C#, WPF and .NET Framework 4.8. There's no `.csproj` file: `build.ps1` and
+`test.ps1` call `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe` directly.
+Shared compiler settings live in `common.ps1`.
+
+### Coding rules
+
+- The compiler supports **C# 5** only: `$"..."`, `?.`, `nameof` and `out var` aren't available.
+- Save files as UTF-8 (`/codepage:65001`).
+- `.cs`, `.ps1` and `.xaml` files are checked out with CRLF line endings (`.gitattributes`).
+- Every `*.cs` file directly in `src` is included in the build automatically.
+- `MainWindow.xaml` is embedded as a resource and loaded at runtime, so XAML errors don't show
+  up at compile time. The UI test catches them.
+- Don't add third-party libraries.
+- Write code comments and documentation in English.
+- Don't hardcode UI or notification text. Add it to `Strings.cs` in all three languages.
+
+### Tests
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\NamozMonitor\test.ps1
 ```
 
-Testlar haqiqiy sozlama va trafik fayllariga yozmaydi. UI testi oynani ekrandan tashqarida ochadi,
-shuning uchun testlar interaktiv Windows sessiyasida ishlatiladi.
-Eslatma: kompyuterdagi uzoq vaqtli tizim ma'lumotlari (CPU, RAM, jarayonlar) ham o'qiladi.
+No test framework is needed. `TestRunner.cs` finds and runs static methods marked with `[Test]`.
+The script returns a non-zero exit code if a test fails.
 
-C# 5 kompilyatori: `$"..."`, `?.`, `nameof` va `out var` ishlamaydi.
-Kodlashni saqlash uchun fayllar UTF-8 da yoziladi.
-
-## Tuzilishi
-
-| Fayl (`NamozMonitor\src`) | Vazifasi |
+| File (`NamozMonitor\tests`) | Coverage |
 |---|---|
-| `Program.cs` | Ishga tushirish, bitta nusxa |
-| `AppController.cs` | Qismlarni ulash, har soniyalik yangilash |
-| `PrayerTimes.cs` | Astronomik hisob, shaharlar |
-| `PrayerScheduler.cs` | Qachon eslatish kerakligi |
-| `SystemStats.cs`, `ProcessMonitor.cs` | CPU, RAM, tarmoq, jarayonlar (Win32 API) |
-| `ResourceWatcher.cs` | Yuqori yuklama ogohlantirishi |
-| `TrafficLog.cs`, `Settings.cs`, `SafeFile.cs` | Ma'lumotlarni xavfsiz saqlash |
-| `AzanPlayer.cs`, `Notifier.cs` | Azon va bildirishnomalar |
-| `MainView.cs`, `MainWindow.xaml`, `Controls.cs`, `Theme.cs` | Asosiy oyna |
-| `TaskbarWidget.cs`, `TrayIcon.cs` | Vidjet va tray |
+| `PrayerTests.cs` | Time calculation, current status and reminders |
+| `RamadanTests.cs`, `RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
+| `StorageTests.cs` | Saving settings and traffic, azan file selection |
+| `SystemTests.cs` | Load alerts, formatting, system and process measurements |
+| `UiSmokeTests.cs` | Every window page and the widget render without errors |
+| `WidgetTests.cs` | Which widget parts are dropped as the free taskbar space shrinks |
+| `LocalizationTests.cs` | Translation completeness, XAML text keys, language switching and saving |
 
-Foydalanuvchi ma'lumotlari `%APPDATA%\NamozMonitor` papkasida:
-`settings.txt`, `traffic.txt`, `error.log`.
+Settings and traffic tests use a temporary folder and don't write to your real files. System
+tests read your computer's actual CPU, RAM, network and process data. The UI test opens the
+window and widget off-screen. Run the tests in an interactive Windows session.
 
-## Namoz vaqtlarining aniqligi
+### Architecture
 
-Bomdod va Xufton burchagi 15.5°, Asr Hanafiy, Shomga +4 daqiqa. Bu qiymatlar
-[islom.uz](https://islom.uz/taqvim/oylik) Toshkent taqvimiga moslab tanlangan.
-Solishtirish faqat Toshkent, 2026-yil noyabrning 5 kuni uchun qilingan (farq ko'pi bilan 1 daqiqa).
-Boshqa oylar va shaharlar tekshirilmagan. Masjidingiz taqvimidan farq bo'lsa,
-sozlamalardagi daqiqalik tuzatishdan foydalaning.
+`AppController` connects the components. Every second it takes measurements, checks for due
+reminders and updates the UI. The reminder logic (`PrayerScheduler`) doesn't depend on the UI,
+so it can be tested on its own.
 
-## Cheklovlar
+```mermaid
+flowchart TD
+    Program --> AppController
+    AppController --> PrayerScheduler --> PrayerCalculator
+    AppController --> Monitoring["SystemStats, TrafficLog, ResourceWatcher"]
+    AppController --> UI["MainView, TaskbarWidget, TrayIcon"]
+    AppController --> Alerts["Notifier, AzanPlayer"]
+    UI --> ProcessMonitor
+```
 
-- Vidjet faqat asosiy monitorda. Windows 11 panel ichiga vidjet qo'shishga ruxsat bermaydi,
-  shuning uchun u panel ustidagi alohida oyna.
-- Trafik hisobi faqat dastur ishlab turganda yuritiladi va tanlangan tarmoq adapteridagi
-  barcha trafikni (mahalliy tarmoq ham) sanaydi.
-- Azon audiosi dasturga qo'shilmagan: faylni o'zingiz tanlaysiz.
+| File (`NamozMonitor\src`) | Responsibility |
+|---|---|
+| `Program.cs` | Startup and single-instance handling |
+| `AppController.cs` | Component wiring and the one-second update loop |
+| `PrayerTimes.cs` | Astronomical calculation, cities and current status |
+| `PrayerScheduler.cs` | Reminder timing and countdown |
+| `Ramadan.cs` | Hijri date and the fasting countdown |
+| `SystemStats.cs`, `ProcessMonitor.cs` | CPU, RAM, network and processes (Windows API) |
+| `ResourceWatcher.cs` | High-load alerts |
+| `Settings.cs` | Settings and auto-start |
+| `TrafficLog.cs`, `SafeFile.cs`, `ErrorLog.cs` | Traffic history, safe file writes and error logging |
+| `AzanPlayer.cs`, `Notifier.cs`, `PopupWindow.cs`, `Chime.cs` | Azan playback, notifications, the banner and the notification sound |
+| `MainView.cs`, `MainWindow.xaml`, `Controls.cs`, `Theme.cs` | Main window, graphs and appearance |
+| `TaskbarWidget.cs`, `TrayIcon.cs` | Taskbar widget and tray icon |
+| `TaskbarSpace.cs` | Free space between the app buttons and the tray |
+| `Strings.cs` | UI and notification texts in all three languages |
+| `AppIcon.cs` | App icon drawing. `make-icon.ps1` generates `app.ico` from it |
+
+### Contributing
+
+Run the tests before submitting a change. If you change the prayer time calculation, state which
+source and dates you compared the results against.

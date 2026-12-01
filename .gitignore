@@ -1,10 +1,10 @@
-# Yig'ilgan fayllar
+# Build output
 dist/
 **/tests/bin/
 *.exe
 *.pdb
 
-# IDE va vaqtinchalik fayllar
+# IDE and temporary files
 .idea/
 .vs/
 *.tmp

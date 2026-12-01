@@ -10,9 +10,9 @@ using System.Windows.Media;
 namespace NamozMonitor
 {
     /// <summary>
-    /// Vazifalar panelida, soat yonida turadigan mini-oyna.
-    /// Windows 11 panel ichiga vidjet qo'shishga ruxsat bermaydi, shuning uchun
-    /// shaffof oyna panel ustiga joylashtiriladi.
+    /// A mini window that sits on the taskbar next to the clock.
+    /// Windows 11 does not allow widgets inside the taskbar, so a transparent
+    /// window is placed on top of it.
     /// </summary>
     public sealed class TaskbarWidget : Window
     {
@@ -56,9 +56,13 @@ namespace NamozMonitor
         readonly Border cpuFill = new Border(), ramFill = new Border();
         readonly Border cpuTrack = new Border(), ramTrack = new Border();
         readonly Border prayerBox = new Border(), separator = new Border();
+        readonly TaskbarSpace space = new TaskbarSpace();
+        readonly FrameworkElement net, load;
+        WidgetLevel level = WidgetLevel.Full;
+        double speedWidth, loadWidth; // last measured widths, kept while the parts are collapsed
         const double BarWidth = 54;        readonly Border root;
         readonly Settings settings;
-        readonly WinEventProc foregroundHandler; // GC yig'ib ketmasligi uchun saqlanadi
+        readonly WinEventProc foregroundHandler; // stored so that the GC does not collect it
         IntPtr handle, hook;
         bool pressed, dragging;
         Point pressPoint;
@@ -93,7 +97,7 @@ namespace NamozMonitor
             return p;
         }
 
-        /// <summary>Matn va uning ostidagi ingichka yuklama chizig'i.</summary>
+        /// <summary>Text with a thin load bar under it.</summary>
         static StackPanel Meter(TextBlock label, Border track, Border fill)
         {
             label.LineHeight = 14;
@@ -125,10 +129,10 @@ namespace NamozMonitor
             System.Windows.Documents.Typography.SetNumeralAlignment(this, FontNumeralAlignment.Tabular);
 
             var panel = new StackPanel { Orientation = Orientation.Horizontal };
-            // Doimiy minimal kenglik: raqam o'zgarganda vidjet "sakramaydi"
-            var net = Column(80, Row(downArrow, down), Row(upArrow, up));
+            // Fixed minimum width, so the widget does not "jump" when numbers change
+            net = Column(80, Row(downArrow, down), Row(upArrow, up));
             net.Margin = new Thickness(4, 0, 6, 0);
-            var load = Column(BarWidth, Meter(cpu, cpuTrack, cpuFill), Meter(ram, ramTrack, ramFill));
+            load = Column(BarWidth, Meter(cpu, cpuTrack, cpuFill), Meter(ram, ramTrack, ramFill));
             load.Margin = new Thickness(0, 0, 8, 0);
             separator.Width = 1;
             separator.Margin = new Thickness(0, 7, 8, 7);
@@ -141,7 +145,7 @@ namespace NamozMonitor
             panel.Children.Add(separator);
             panel.Children.Add(prayerBox);
 
-            // Alfa = 1: ko'rinmaydi, lekin sichqoncha bosilishini qabul qiladi
+            // Alpha = 1: invisible, but still receives mouse clicks
             root = new Border
             {
                 Child = panel,
@@ -166,7 +170,7 @@ namespace NamozMonitor
             base.OnSourceInitialized(e);
             handle = new WindowInteropHelper(this).Handle;
             SetWindowLong(handle, ExStyle, GetWindowLong(handle, ExStyle) | ToolWindow | NoActivateStyle);
-            // Panel bosilganda vidjet uning ostida qolib ketmasligi uchun
+            // Keeps the widget from ending up under the taskbar when the taskbar is clicked
             hook = SetWinEventHook(ForegroundEvent, ForegroundEvent, IntPtr.Zero, foregroundHandler, 0, 0, 0);
         }
 
@@ -253,13 +257,11 @@ namespace NamozMonitor
             if (taskbar == IntPtr.Zero || !GetWindowRect(taskbar, out bar) || !GetWindowRect(handle, out own)) return;
 
             int screenHeight = GetSystemMetrics(1);
-            // To'liq ekranli ilova (video, o'yin) yoki yashiringan panel bo'lsa vidjet ko'rinmaydi
+            // Hidden during a full-screen app (video, game) or when the taskbar is hidden
             bool hide = bar.Top >= screenHeight - 4 || IsFullScreenAppActive();
-            Opacity = hide ? 0 : 1;
-            IsHitTestVisible = !hide;
             if (hide)
             {
-                SetWindowPos(handle, TopMost, -10000, -10000, 0, 0, NoSize | NoActivate);
+                MoveAway();
                 return;
             }
 
@@ -268,10 +270,59 @@ namespace NamozMonitor
             RECT tray;
             if (notify != IntPtr.Zero && GetWindowRect(notify, out tray) && tray.Left > bar.Left) rightEdge = tray.Left;
 
+            space.Refresh(taskbar, (bar.Left + bar.Right) / 2.0, rightEdge);
+            rightEdge = (int)Math.Min(rightEdge, space.WidgetsLeft);
+            // The widget never goes further left than the last app button
+            int leftLimit = (int)Math.Max(bar.Left, space.AppsRight + 4);
+
+            FitInto(rightEdge - 4 - leftLimit);
+            if (level == WidgetLevel.Hidden)
+            {
+                MoveAway();
+                return;
+            }
+            Opacity = 1;
+            IsHitTestVisible = true;
+            if (!GetWindowRect(handle, out own)) return; // the size may have just changed
+
             int width = own.Right - own.Left, height = own.Bottom - own.Top;
-            int x = Math.Max(bar.Left, rightEdge - width - 4 - settings.WidgetOffset);
+            // While dragging, the offset stops at the limit, so that dragging back responds at once
+            if (dragging && pressed)
+                settings.WidgetOffset = Math.Max(0, Math.Min(settings.WidgetOffset, rightEdge - width - 4 - leftLimit));
+            int x = Math.Max(leftLimit, rightEdge - width - 4 - settings.WidgetOffset);
             int y = bar.Top + (bar.Bottom - bar.Top - height) / 2;
             SetWindowPos(handle, TopMost, x, y, 0, 0, NoSize | NoActivate);
+        }
+
+        void MoveAway()
+        {
+            Opacity = 0;
+            IsHitTestVisible = false;
+            SetWindowPos(handle, TopMost, -10000, -10000, 0, 0, NoSize | NoActivate);
+        }
+
+        /// <summary>Drops the less important parts until the widget fits into the free pixels.</summary>
+        void FitInto(int freePixels)
+        {
+            var source = PresentationSource.FromVisual(this);
+            if (source == null) return;
+            UpdateLayout();
+            if (net.Visibility == Visibility.Visible) speedWidth = net.DesiredSize.Width;
+            if (load.Visibility == Visibility.Visible) loadWidth = load.DesiredSize.Width + separator.DesiredSize.Width;
+
+            double fullWidth = root.DesiredSize.Width
+                + (net.Visibility == Visibility.Visible ? 0 : speedWidth)
+                + (load.Visibility == Visibility.Visible ? 0 : loadWidth);
+            double free = freePixels / source.CompositionTarget.TransformToDevice.M11;
+            var fitted = TaskbarSpace.Fit(free, fullWidth, speedWidth, loadWidth);
+            if (fitted == level) return;
+
+            level = fitted;
+            net.Visibility = level == WidgetLevel.Full ? Visibility.Visible : Visibility.Collapsed;
+            var loadVisibility = level <= WidgetLevel.NoSpeed ? Visibility.Visible : Visibility.Collapsed;
+            load.Visibility = loadVisibility;
+            separator.Visibility = loadVisibility;
+            UpdateLayout();
         }
 
         void Raise()
