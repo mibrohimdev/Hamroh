@@ -18,6 +18,7 @@ namespace NamozMonitor.Tests
                 s.Sound = false;
                 s.AzanFile = @"C:\Azon\a=b.mp3";
                 s.FajrSilent = true;
+                s.AzanVolume = 85;
                 s.Offsets[3] = -2;
                 s.Save();
 
@@ -28,6 +29,7 @@ namespace NamozMonitor.Tests
                 Assert.Equal(false, loaded.Sound);
                 Assert.Equal(@"C:\Azon\a=b.mp3", loaded.AzanFile);
                 Assert.Equal(true, loaded.FajrSilent);
+                Assert.Equal(85, loaded.AzanVolume);
                 Assert.Equal(-2, loaded.Offsets[3]);
                 Assert.True(!File.Exists(path + ".tmp"), "vaqtinchalik fayl qolib ketdi");
             }
@@ -43,6 +45,11 @@ namespace NamozMonitor.Tests
                 var s = Settings.Load(temp.File("broken.txt"));
                 Assert.Equal("Toshkent", s.City);
                 Assert.Equal(10, s.RemindBefore);
+
+                File.WriteAllText(temp.File("volume.txt"), "AzanVolume=abc");
+                Assert.Equal(50, Settings.Load(temp.File("volume.txt")).AzanVolume);
+                File.WriteAllText(temp.File("volume.txt"), "AzanVolume=250");
+                Assert.Equal(100, Settings.Load(temp.File("volume.txt")).AzanVolume);
             }
         }
 

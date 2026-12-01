@@ -27,6 +27,7 @@ namespace NamozMonitor
         public bool RamadanMode = true;     // has an effect only during Ramadan
         public int SaharRemind = 45;        // sahar wake-up, minutes before Fajr; 0: off
         public int HijriOffset = 0;         // Hijri date adjustment in days
+        public int AzanVolume = 50;         // percent; 50 is the MediaPlayer default
 
         string path = DefaultPath;
 
@@ -79,6 +80,11 @@ namespace NamozMonitor
                         case "RamadanMode": s.RamadanMode = b; break;
                         case "SaharRemind": s.SaharRemind = n; break;
                         case "HijriOffset": s.HijriOffset = Math.Max(-Hijri.MaxOffset, Math.Min(Hijri.MaxOffset, n)); break;
+                        case "AzanVolume":
+                            // A broken value keeps the default instead of muting the azan
+                            int volume;
+                            if (int.TryParse(v, out volume)) s.AzanVolume = Math.Max(0, Math.Min(100, volume));
+                            break;
                         case "Offsets":
                             var parts = v.Split(',');
                             for (int i = 0; i < parts.Length && i < 6; i++) int.TryParse(parts[i], out s.Offsets[i]);
@@ -114,6 +120,7 @@ namespace NamozMonitor
             b.AppendLine("RamadanMode=" + RamadanMode);
             b.AppendLine("SaharRemind=" + SaharRemind);
             b.AppendLine("HijriOffset=" + HijriOffset);
+            b.AppendLine("AzanVolume=" + AzanVolume);
             try
             {
                 SafeFile.WriteAllText(path, b.ToString());

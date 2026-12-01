@@ -43,7 +43,14 @@ namespace NamozMonitor
             view.Window.Closing += OnWindowClosing;
             view.ExitRequested += Exit;
             view.PageChanged += () => Tick(false);
-            view.SettingsChanged += () => { scheduler.Invalidate(); ApplyWidget(); Tick(false); };
+            azan.Volume = settings.AzanVolume;
+            view.SettingsChanged += () =>
+            {
+                azan.Volume = settings.AzanVolume;
+                scheduler.Invalidate();
+                ApplyWidget();
+                Tick(false);
+            };
             view.TestNotification += TestNotification;
             view.AzanTestRequested += TestAzan;
             view.AzanStopRequested += StopAudio;

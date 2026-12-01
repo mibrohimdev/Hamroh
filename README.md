@@ -38,7 +38,9 @@ A lightweight Windows 11 app with prayer times, a taskbar widget and system moni
 - A notification when a prayer time begins, plus an optional reminder 5, 10, 15, 20 or
   30 minutes earlier. Sunrise is shown but never announced.
 - Azan playback from an audio file you choose (`mp3`, `wav`, `m4a`, `wma`).
-  Fajr can use a separate file or stay silent.
+  Fajr can use a separate file or stay silent. The azan has its own volume slider
+  (50% by default), which also changes the volume while the azan is playing. It doesn't
+  affect the notification chime.
 - Per-time adjustment from -30 to +30 minutes.
 
 ### Ramadan mode
