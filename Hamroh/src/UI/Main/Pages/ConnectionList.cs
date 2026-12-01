@@ -43,7 +43,11 @@ namespace Hamroh.UI.Main.Pages
         readonly CheckBox pause;
         readonly TextBlock count;
         readonly Button copy, open;
-        readonly ChoiceBox viewBox;
+        readonly ChoiceBox viewBox, directionBox;
+        readonly Button blockIp, blockProgram;
+        readonly BlockActions actions;
+        // Outgoing and incoming together unless the user chooses otherwise
+        BlockDirection direction = BlockDirection.Both;
 
         // Used only by the background thread, one read at a time
         Dictionary<IPAddress, string> names = new Dictionary<IPAddress, string>();
@@ -53,8 +57,19 @@ namespace Hamroh.UI.Main.Pages
         DateTime lastRead = DateTime.MinValue, lastDns = DateTime.MinValue;
         bool reading, loaded;
 
-        public ConnectionList(FrameworkElement root)
+        public ConnectionList(FrameworkElement root, BlockActions actions)
         {
+            this.actions = actions;
+            blockIp = (Button)root.FindName("BlockIpButton");
+            blockProgram = (Button)root.FindName("BlockProgramButton");
+            var directions = new[] { BlockDirection.Both, BlockDirection.Out, BlockDirection.In };
+            directionBox = new ChoiceBox((ComboBox)root.FindName("BlockDirectionBox"),
+                () => Array.ConvertAll(directions, d => L.T("Direction" + d)),
+                () => Array.IndexOf(directions, direction),
+                index => direction = directions[index]);
+            blockIp.Click += delegate { BlockSelected(false); };
+            blockProgram.Click += delegate { BlockSelected(true); };
+            actions.Changed += EnableButtons;
             list = (ListBox)root.FindName("ConnectionRows");
             search = (TextBox)root.FindName("ConnectionSearch");
             pause = (CheckBox)root.FindName("PauseCheck");
@@ -81,6 +96,7 @@ namespace Hamroh.UI.Main.Pages
         public void ApplyLanguage()
         {
             viewBox.Refresh();
+            directionBox.Refresh();
             Show();
         }
 
@@ -237,6 +253,19 @@ namespace Hamroh.UI.Main.Pages
             var row = Selected;
             copy.IsEnabled = row != null;
             open.IsEnabled = row != null && row.Path.Length > 0;
+            blockIp.IsEnabled = !actions.Busy && row != null && row.Connection.RemoteAddress != null;
+            blockProgram.IsEnabled = !actions.Busy && row != null && row.Path.Length > 0;
+        }
+
+        void BlockSelected(bool program)
+        {
+            var row = Selected;
+            if (row == null) return;
+            // Copied now: the row can change while the confirmation is open
+            string target = program ? row.Path
+                : row.Connection.RemoteAddress == null ? null : row.Connection.RemoteAddress.ToString();
+            if (!string.IsNullOrEmpty(target))
+                actions.Block(new Block { Program = program, Target = target, Direction = direction });
         }
 
         /// <summary>Copies the remote address, or the local one for an open port.</summary>

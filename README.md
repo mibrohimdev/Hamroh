@@ -23,6 +23,7 @@ It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgr
 - [Quick start](#quick-start)
 - [Upgrading from Namoz Monitor](#upgrading-from-namoz-monitor)
 - [Usage](#usage)
+- [Blocking](#blocking)
 - [Prayer time accuracy](#prayer-time-accuracy)
 - [Data and privacy](#data-and-privacy)
 - [Uninstall](#uninstall)
@@ -72,7 +73,7 @@ It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgr
 
 ### Network traffic and data limit
 
-The **Tarmoq** (Network) page has three tabs:
+The **Tarmoq** (Network) page has four tabs:
 
 - **Trafik** (Traffic): the current speed, today's and this month's totals, and a history chart
   for the last 30 days, 12 weeks or 12 months. Point at a bar to see its download and upload.
@@ -85,6 +86,8 @@ The **Tarmoq** (Network) page has three tabs:
   internet, local, open ports or all, search it, pause it, copy an address or open the
   program's folder. No administrator rights are needed. The list is read every 2 seconds, only
   while the tab is open, and it isn't saved.
+- **Bloklanganlar** (Blocked): the addresses and programs you blocked, with **Blokdan
+  chiqarish** (Unblock) and **Hammasini ochish** (Unblock all). See [Blocking](#blocking).
 - A notification at 80% and 100% of the plan, once per period. You can turn it off.
 
 Traffic from before Hamroh started counting, or while it wasn't running, is missing from these
@@ -137,7 +140,8 @@ The repository doesn't include a prebuilt executable, so you build the app yours
    .\Hamroh\dist\Hamroh.exe
    ```
 
-If you move the app elsewhere, keep `Hamroh.exe` and `Hamroh.exe.config` together.
+If you move the app elsewhere, keep `Hamroh.exe`, `Hamroh.exe.config` and
+`Hamroh.Firewall.exe` together.
 
 > [!IMPORTANT]
 > The first run **enables auto-start**, so the app launches in the background when you sign in
@@ -197,6 +201,47 @@ Good to know:
 - After the computer wakes from sleep, events that are 2 minutes or more overdue are skipped,
   including their azan.
 
+## Blocking
+
+Select a row on the **Ulanishlar** tab, choose the direction (both, outgoing only or incoming
+only) and click **IP bloklash** (Block IP) or **Dasturni bloklash** (Block program). After a
+confirmation, Windows asks for administrator rights.
+
+- A block is a Windows Firewall rule in the group `Hamroh`, one per direction. It **stays in
+  force after you close or delete Hamroh**. Blocking the same target again replaces its
+  directions.
+- Hamroh itself never runs elevated. `Hamroh.Firewall.exe` makes the change and exits. It
+  accepts only a few fixed commands, checks the target again, and removes only rules that Hamroh
+  created.
+- These can't be blocked: this computer's own addresses, loopback, multicast and broadcast
+  addresses, your routers, DNS servers and DHCP servers, programs in the Windows folder and
+  Hamroh itself. These checks use the network settings at the moment of blocking. If you later
+  connect to a network that uses a blocked address for its router or DNS, unblock it.
+- One IP address can serve many websites, so blocking it can break more than you expect. A
+  site can also use many addresses. A program block doesn't depend on addresses, but it stops
+  working if the program moves, for example to a new version folder after an update.
+- Blocks don't work when Windows Firewall is off (the tab warns you), and a third-party
+  firewall may ignore them. Check whether a connection that was already open really stopped.
+
+> [!WARNING]
+> `Hamroh.Firewall.exe` runs with administrator rights. If it sits in a folder that you can
+> write to without those rights, such as the build folder, malware running as you could replace
+> it, or put a DLL next to it, and get administrator rights when you approve the prompt. For
+> regular use, copy the app to Program Files.
+
+To do that, quit Hamroh, open PowerShell **as administrator** in the repository folder and run:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:ProgramFiles\Hamroh"
+```
+
+```powershell
+Copy-Item .\Hamroh\dist\Hamroh.exe, .\Hamroh\dist\Hamroh.exe.config, .\Hamroh\dist\Hamroh.Firewall.exe "$env:ProgramFiles\Hamroh"
+```
+
+Then start `Hamroh.exe` from there as usual (not as administrator). It updates the auto-start
+path. Repeat the copy after each new build.
+
 ## Prayer time accuracy
 
 Times follow [islom.uz](https://islom.uz/taqvim/oylik). When checked on November 30, 2026, the
@@ -240,6 +285,9 @@ The connections tab reads the TCP and UDP tables of Windows. Domain names come f
 Windows DNS cache; the app doesn't send DNS queries to find them. It never reads the contents
 of network traffic.
 
+Blocks are kept only as Windows Firewall rules; the app saves no list of its own. Adding and
+removing them is the only thing that needs administrator rights.
+
 Files are stored in `%APPDATA%\Hamroh`:
 
 | File | Contents |
@@ -264,10 +312,13 @@ auto-start path.
 
 ## Uninstall
 
-1. In settings, turn off **Windows bilan birga fonda ishga tushsin** (Start in the background with Windows).
-2. Click **Dasturdan chiqish** (Quit app).
-3. Delete the app files (`Hamroh.exe` and `Hamroh.exe.config`).
-4. Optional: delete the `%APPDATA%\Hamroh` folder and the
+1. If you blocked anything, click **Tarmoq → Bloklanganlar → Hammasini ochish** (Unblock all).
+   Otherwise the firewall rules stay. You can also delete the rules of the `Hamroh` group in
+   **Windows Defender Firewall with Advanced Security** (`wf.msc`).
+2. In settings, turn off **Windows bilan birga fonda ishga tushsin** (Start in the background with Windows).
+3. Click **Dasturdan chiqish** (Quit app).
+4. Delete the app files (`Hamroh.exe`, `Hamroh.exe.config` and `Hamroh.Firewall.exe`).
+5. Optional: delete the `%APPDATA%\Hamroh` folder and the
    `HKEY_CURRENT_USER\Software\Classes\AppUserModelId\Hamroh.App` registry key.
    Deleting the folder also removes your settings and traffic history.
 
@@ -343,6 +394,7 @@ The script returns a non-zero exit code if a test fails.
 | `Core\RamadanTests.cs`, `Core\RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
 | `Infrastructure\StorageTests.cs` | Saving settings and traffic, azan file selection, copying the former app's files |
 | `Infrastructure\ConnectionTests.cs` | Address scopes, connection tracking and filters, finding real local sockets, reading the DNS cache |
+| `Infrastructure\FirewallTests.cs` | What can't be blocked, the helper's commands against a fake firewall, building a rule object and reading rules. The real firewall isn't changed |
 | `Infrastructure\SystemTests.cs` | Load alerts, formatting, system and process measurements |
 | `Infrastructure\NotificationTests.cs` | Toast XML and the notification chime |
 | `UI\UiSmokeTests.cs` | Every window page, the widget and the banner render without errors |
@@ -388,7 +440,8 @@ flowchart TD
 | `Core\Prayers` | Astronomical calculation, cities, current status and reminder timing |
 | `Core\Ramadan` | Hijri date and the fasting countdown |
 | `Core\Network` | Traffic periods, the data plan period, its status and alerts; the connection model, tracking and filters |
-| `Infrastructure\Network` | TCP and UDP tables, program names and paths, the DNS cache |
+| `Infrastructure\Network` | TCP and UDP tables, program names and paths, the DNS cache, Windows Firewall and starting the helper |
+| `..\helper` | `Hamroh.Firewall.exe`, the elevated helper. `build.ps1` compiles it from `helper` and the few `src` files it lists; it may use `Core` and `Infrastructure` |
 | `Core\Configuration`, `Core\Monitoring`, `Core\Notifications` | Settings data; load alerts, graph history and formatting; notification model and interfaces |
 | `Infrastructure\Storage` | File paths, settings and traffic files, safe file writes |
 | `Infrastructure\Monitoring` | CPU, RAM, network and processes |

@@ -9,7 +9,7 @@ $refs = @(
     "$fx\WPF\PresentationFramework.dll", "$fx\WPF\PresentationCore.dll", "$fx\WPF\WindowsBase.dll",
     "$fx\System.Xaml.dll", "$fx\System.dll", "$fx\System.Core.dll", "$fx\System.Drawing.dll",
     "$fx\WPF\UIAutomationClient.dll", "$fx\WPF\UIAutomationTypes.dll",
-    "$fx\System.Management.dll", "$fx\System.Windows.Forms.dll","$fx\System.Runtime.dll", "$fx\System.Runtime.WindowsRuntime.dll",
+    "$fx\Microsoft.CSharp.dll", "$fx\System.Management.dll", "$fx\System.Windows.Forms.dll","$fx\System.Runtime.dll", "$fx\System.Runtime.WindowsRuntime.dll",
     "$fx\System.Runtime.InteropServices.WindowsRuntime.dll",
     "$winmd\Windows.Foundation.winmd", "$winmd\Windows.Data.winmd", "$winmd\Windows.UI.winmd"
 ) | ForEach-Object { "/reference:$_" }

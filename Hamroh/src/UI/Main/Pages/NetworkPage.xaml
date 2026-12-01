@@ -8,6 +8,7 @@
             <RadioButton x:Name="TabTraffic" GroupName="NetworkTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabTraffic}" IsChecked="True"/>
             <RadioButton x:Name="TabLimit" GroupName="NetworkTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabLimit}"/>
             <RadioButton x:Name="TabConnections" GroupName="NetworkTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabConnections}"/>
+            <RadioButton x:Name="TabBlocked" GroupName="NetworkTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabBlocked}"/>
         </StackPanel>
 
         <StackPanel x:Name="PanelTraffic">
@@ -85,7 +86,7 @@
                     <CheckBox x:Name="PauseCheck" Content="{DynamicResource L.PauseList}" Margin="0,0,0,6"/>
 
                     <!-- A fixed height keeps the list virtualized: only visible rows are built -->
-                    <ListBox x:Name="ConnectionRows" Height="250">
+                    <ListBox x:Name="ConnectionRows" Height="220">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel>
@@ -108,9 +109,42 @@
                         <Button x:Name="CopyIpButton" DockPanel.Dock="Right" Content="{DynamicResource L.CopyAddress}"/>
                         <TextBlock x:Name="ConnectionCount" VerticalAlignment="Center"/>
                     </DockPanel>
+                    <DockPanel Margin="0,8,0,0" LastChildFill="False">
+                        <Button x:Name="BlockProgramButton" DockPanel.Dock="Right" Content="{DynamicResource L.BlockProgram}" Margin="8,0,0,0"/>
+                        <Button x:Name="BlockIpButton" DockPanel.Dock="Right" Content="{DynamicResource L.BlockIp}" Margin="8,0,0,0"/>
+                        <ComboBox x:Name="BlockDirectionBox" DockPanel.Dock="Right" Width="190"
+                                  AutomationProperties.Name="{DynamicResource L.BlockDirectionLabel}"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{DynamicResource L.BlockDirectionLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    </DockPanel>
                 </StackPanel>
             </Border>
             <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="2,0,0,0" Text="{DynamicResource L.ConnectionsNote}"/>
+        </StackPanel>
+
+        <StackPanel x:Name="PanelBlocked" Visibility="Collapsed">
+            <Border Style="{DynamicResource CardStyle}" Padding="12,10">
+                <StackPanel>
+                    <TextBlock x:Name="FirewallWarning" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"
+                               Margin="0,0,0,8" Visibility="Collapsed"/>
+                    <ListBox x:Name="BlockedRows" Height="220">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Target}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}"/>
+                                    <TextBlock Text="{Binding Kind}" Style="{DynamicResource Caption}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="BlockedStatus" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                        <Button x:Name="ReloadBlockedButton" Content="{DynamicResource L.Reload}"/>
+                        <Button x:Name="UnblockButton" Content="{DynamicResource L.Unblock}" Margin="8,0,0,0"/>
+                        <Button x:Name="UnblockAllButton" Content="{DynamicResource L.UnblockAll}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="2,0,0,0" Text="{DynamicResource L.BlockedNote}"/>
         </StackPanel>
     </StackPanel>
 </ScrollViewer>

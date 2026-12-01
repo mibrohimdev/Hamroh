@@ -23,6 +23,7 @@ namespace Hamroh.UI.Main.Pages
         readonly ChoiceBox range;
         readonly LimitSection limit;
         readonly ConnectionList connections;
+        readonly BlockedList blocked;
         readonly RadioButton connectionsTab;
         int selectedRange;
 
@@ -44,11 +45,14 @@ namespace Hamroh.UI.Main.Pages
                     events.OnRefreshRequested();
                 });
             limit = new LimitSection(new SettingsContext { Store = store, Root = Root, Events = events });
-            connections = new ConnectionList(Root);
+            var actions = new BlockActions(Root);
+            connections = new ConnectionList(Root, actions);
+            blocked = new BlockedList(Root, actions);
+            Find<RadioButton>("TabBlocked").Checked += delegate { blocked.Reload(); };
             connectionsTab = Find<RadioButton>("TabConnections");
             // The list is filled right away, not at the next tick
             connectionsTab.Checked += delegate { events.OnRefreshRequested(); };
-            Tabs.Wire(Root, "Traffic", "Limit", "Connections");
+            Tabs.Wire(Root, "Traffic", "Limit", "Connections", "Blocked");
         }
 
         public override void ApplyLanguage()
@@ -56,6 +60,7 @@ namespace Hamroh.UI.Main.Pages
             range.Refresh();
             limit.ApplyLanguage();
             connections.ApplyLanguage();
+            blocked.ApplyLanguage();
         }
 
         public override void Render(DashboardState state, SystemStats stats)

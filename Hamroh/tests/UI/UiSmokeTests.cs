@@ -123,6 +123,19 @@ namespace Hamroh.Tests
                     Assert.Equal(0, rows.Items.Count, "qidiruv");
                     view.Find<TextBox>("ConnectionSearch").Text = "";
 
+                    // The blocked tab reads the firewall in the background; nothing is changed
+                    view.Find<RadioButton>("TabBlocked").IsChecked = true;
+                    var blockedStatus = view.Find<TextBlock>("BlockedStatus");
+                    waiting = System.Diagnostics.Stopwatch.StartNew();
+                    while (blockedStatus.Text == L.T("ConnectionsLoading") && waiting.Elapsed.TotalSeconds < 30)
+                    {
+                        System.Threading.Thread.Sleep(50);
+                        Pump();
+                    }
+                    Assert.True(blockedStatus.Text != L.T("ConnectionsLoading") &&
+                                blockedStatus.Text != L.T("BlockedUnreadable"), "bloklar: " + blockedStatus.Text);
+                    Assert.True(!view.Find<Button>("UnblockButton").IsEnabled, "ochish tugmasi");
+
                     // The language changes while the app is running; selected values are kept
                     var languageBox = view.Find<ComboBox>("LanguageBox");
                     var cityBox = view.Find<ComboBox>("CityBox");
