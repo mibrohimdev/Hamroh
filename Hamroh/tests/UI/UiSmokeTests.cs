@@ -30,6 +30,11 @@ namespace Hamroh.Tests
             return new Notification(title, body, false) { Stay = stay, Tag = tag };
         }
 
+        static void Click(Button button)
+        {
+            button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        }
+
         [Test]
         static void EveryPageAndWidgetRenders()
         {
@@ -47,7 +52,9 @@ namespace Hamroh.Tests
                 {
                     FirstSeen = DateTime.Now, LastSeen = DateTime.Now, Program = "app", Address = "93.184.216.34", Port = 443
                 });
-                var view = new MainView(store, new TrafficLog(temp.File("traffic.txt")), connectionHistory);
+                var planner = new Hamroh.Core.Reminders.Planner();
+                var view = new MainView(store, new TrafficLog(temp.File("traffic.txt")), connectionHistory,
+                    planner, new PrayerScheduler(settings, d => 5.0).TimesFor);
 
                 var window = view.Window;
                 TaskbarWidget widget = null;
@@ -151,6 +158,58 @@ namespace Hamroh.Tests
                     view.Find<TextBox>("HistorySearch").Text = "yoq";
                     Assert.Equal(0, records.Items.Count, "tarix qidiruvi");
                     view.Find<TextBox>("HistorySearch").Text = "";
+
+                    // Plans: a reminder made in the form appears in the lists; a task is added
+                    view.Find<RadioButton>("NavPlans").IsChecked = true;
+                    view.Render(new DashboardState { Now = DateTime.Now, Today = scheduler.Today, Status = status }, stats);
+                    view.Find<RadioButton>("TabReminders").IsChecked = true;
+                    Click(view.Find<Button>("AddReminderButton"));
+                    Click(view.Find<Button>("SaveReminderButton"));
+                    Assert.Equal(L.T("ErrorNoTitle"), view.Find<TextBlock>("EditorError").Text);
+                    view.Find<TextBox>("ReminderTitleBox").Text = "Sinov";
+                    view.Find<TextBox>("ReminderDateBox").Text = "01.01.2020";
+                    Click(view.Find<Button>("SaveReminderButton"));
+                    Assert.Equal(L.T("ErrorPast"), view.Find<TextBlock>("EditorError").Text);
+                    view.Find<TextBox>("ReminderDateBox").Text = "31.02.2027";
+                    Click(view.Find<Button>("SaveReminderButton"));
+                    Assert.Equal(L.T("ErrorDate"), view.Find<TextBlock>("EditorError").Text);
+                    view.Find<TextBox>("ReminderDateBox").Text = "5.2.2099";
+                    view.Find<TextBox>("ReminderTimeBox").Text = "25:00";
+                    Click(view.Find<Button>("SaveReminderButton"));
+                    Assert.Equal(L.T("ErrorTime"), view.Find<TextBlock>("EditorError").Text);
+                    view.Find<TextBox>("ReminderTimeBox").Text = "9:05";
+                    Click(view.Find<Button>("SaveReminderButton"));
+                    Assert.Equal(1, planner.Reminders.Count);
+                    Assert.Equal(new DateTime(2099, 2, 5), planner.Reminders[0].Date);
+                    Assert.Equal(new TimeSpan(9, 5, 0), planner.Reminders[0].Time);
+                    var reminderRows = view.Find<ListBox>("ReminderRows");
+                    Assert.Equal(1, reminderRows.Items.Count);
+                    reminderRows.SelectedIndex = 0;
+                    Click(view.Find<Button>("EditReminderButton"));
+                    view.Find<ComboBox>("ReminderKindBox").SelectedIndex = 1;
+                    view.Find<ComboBox>("ReminderRepeatBox").SelectedIndex = 2;
+                    window.UpdateLayout();
+                    Pump();
+                    Click(view.Find<Button>("SaveReminderButton"));
+                    Assert.Equal(1, planner.Reminders.Count);
+                    Assert.True(planner.Reminders[0].Prayer >= 0, "namozga bog'lanmadi");
+                    view.Find<RadioButton>("TabTasks").IsChecked = true;
+                    view.Find<TextBox>("TaskTitleBox").Text = "Vazifa";
+                    Click(view.Find<Button>("AddTaskButton"));
+                    view.Find<ListBox>("TaskRows").SelectedIndex = 0;
+                    Click(view.Find<Button>("TaskDoneButton"));
+                    Assert.True(planner.Tasks[0].Done, "vazifa bajarilmadi");
+                    view.Find<RadioButton>("TabToday").IsChecked = true;
+                    window.UpdateLayout();
+                    Pump();
+                    Assert.True(view.Find<ListBox>("TodayRows").Items.Count >= 6, "bugun");
+
+                    // A banner with buttons renders
+                    var withButtons = Banner("a", "b", true, "reminder");
+                    withButtons.Actions.Add(new NotificationAction("ok", () => { }));
+                    PopupWindow.Display(withButtons, null);
+                    Pump();
+                    PopupWindow.CloseAll();
 
                     // The language changes while the app is running; selected values are kept
                     var languageBox = view.Find<ComboBox>("LanguageBox");

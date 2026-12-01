@@ -55,6 +55,26 @@ It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgr
 - An optional sahar wake-up reminder 30, 45, 60, 90 or 120 minutes before Fajr (45 by default).
 - The mode is on by default and has an effect only during Ramadan.
 
+### Reminders and tasks
+
+The **Rejalar** (Plans) page has three tabs:
+
+- **Bugun** (Today): today's prayer times and reminders in one timeline. Unfinished reminders
+  from earlier days are on top.
+- **Eslatmalar** (Reminders): a title, an optional note, and either a clock time or a prayer with
+  an offset from 60 minutes before to 60 minutes after, such as "15 minutes after Asr". The
+  time follows the prayer when you change the city or adjust times. A reminder can happen once,
+  daily, on chosen weekdays, monthly or yearly. In a shorter month, the 31st becomes the last
+  day. Reminders can be searched, edited, paused and deleted. Editing starts a reminder over.
+- **Vazifalar** (Tasks): things to do without a set time, with three priorities. Open tasks
+  are listed by importance.
+
+A reminder's banner stays on screen with **Bajarildi** (Done) and buttons to postpone it by 5,
+10 or 30 minutes. The copy in the Windows notification center has no buttons. If the computer
+was asleep or Hamroh wasn't running, you get one notification afterwards: with buttons if only
+one reminder was missed, otherwise a summary. A repeating reminder reports only its latest
+missed time.
+
 ### Taskbar widget
 
 - Download and upload speed, CPU, RAM and the time left until the next prayer.
@@ -186,8 +206,8 @@ Once Hamroh works, you can delete the old app files and the `%APPDATA%\NamozMoni
 ## Usage
 
 Closing the window **doesn't quit** the app. It keeps running in the background.
-The window has four pages: **Asosiy** (Home), **Tarmoq** (Network), **Tizim** (System) and
-**Sozlama** (Settings).
+The window has five pages: **Asosiy** (Home), **Rejalar** (Plans), **Tarmoq** (Network),
+**Tizim** (System) and **Sozlama** (Settings).
 
 | Action | How to do it |
 |---|---|
@@ -303,12 +323,13 @@ Files are stored in `%APPDATA%\Hamroh`:
 | File | Contents |
 |---|---|
 | `settings.txt` | Settings, including the paths of your selected azan files |
+| `planner.txt` | Your reminders and tasks. If it can't be read at startup, it isn't overwritten, and changes made in that session aren't saved |
 | `traffic.txt` | Daily traffic. Entries older than 400 days are dropped when the file is saved |
 | `connections.txt` | Connection history: programs, their paths, internet addresses, ports, domain names and times. Only if you turn the history on |
 | `programs.txt` | Paths of the programs that have connected to the internet. Only if you turn the new-program alert on |
 | `error.log` | Unhandled UI errors. Once it exceeds 256 KB, the next error starts a new log |
 
-`settings.txt` and `traffic.txt` are written to a temporary file first, which then replaces the
+`settings.txt`, `traffic.txt` and `planner.txt` are written to a temporary file first, which then replaces the
 original. This protects the old file if a write is interrupted. Traffic is saved once a minute,
 when you quit the app and when the Windows session ends.
 
@@ -409,6 +430,7 @@ The script returns a non-zero exit code if a test fails.
 | `App\ConnectionMonitorTests.cs` | The history (merging, expiry, saving, clearing) and the new-program alert |
 | `App\PrayerAnnouncerTests.cs` | Which notification and azan a due prayer event produces |
 | `Core\TrafficTests.cs` | Traffic history periods, the data plan period, forecast and alerts |
+| `Core\ReminderTests.cs` | Repeats, prayer-based times, missed and postponed reminders, banner buttons, saving the planner |
 | `Core\PrayerTests.cs` | Time calculation, current status and reminders |
 | `Core\RamadanTests.cs`, `Core\RamadanTimetableTests.cs` | Hijri dates, fasting countdown and reminders, comparison with the islom.uz Ramadan timetable |
 | `Infrastructure\StorageTests.cs` | Saving settings and traffic, azan file selection, copying the former app's files |
@@ -450,14 +472,15 @@ flowchart TD
     AppController --> Monitoring["SystemStats, TrafficLog, ResourceWatcher"]
     AppController --> SettingsStore
     AppController --> UI["MainView, WidgetHost, TrayIcon"]
-    UI --> Pages["HomePage, NetworkPage, SystemPage, SettingsPage"]
+    UI --> Pages["HomePage, PlansPage, NetworkPage, SystemPage, SettingsPage"]
 ```
 
 | Folder | Contents |
 |---|---|
-| `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, `ConnectionMonitor`, startup registration, the upgrade from Namoz Monitor |
+| `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, `ConnectionMonitor`, `ReminderAnnouncer`, startup registration, the upgrade from Namoz Monitor |
 | `Core\Prayers` | Astronomical calculation, cities, current status and reminder timing |
 | `Core\Ramadan` | Hijri date and the fasting countdown |
+| `Core\Reminders` | Reminders, their schedule, and tasks |
 | `Core\Network` | Traffic periods, the data plan period, its status and alerts; the connection model, tracking, filters, history and known programs |
 | `Infrastructure\Network` | TCP and UDP tables, program names and paths, the DNS cache, Windows Firewall and starting the helper |
 | `..\helper` | `Hamroh.Firewall.exe`, the elevated helper. `build.ps1` compiles it from `helper` and the few `src` files it lists; it may use `Core` and `Infrastructure` |

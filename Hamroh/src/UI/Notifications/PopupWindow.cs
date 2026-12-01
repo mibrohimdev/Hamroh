@@ -61,7 +61,7 @@ namespace Hamroh.UI.Notifications
             SizeToContent = SizeToContent.Height;
             Width = 380;
             Title = notification.Title;
-            Content = Build(notification.Title, notification.Body, clicked);
+            Content = Build(notification, clicked);
 
             SizeChanged += delegate { Arrange(); };
             timer.Interval = TimeSpan.FromSeconds(1);
@@ -75,8 +75,9 @@ namespace Hamroh.UI.Notifications
             };
         }
 
-        UIElement Build(string title, string body, Action clicked)
+        UIElement Build(Notification notification, Action clicked)
         {
+            string title = notification.Title, body = notification.Body;
             bool dark = SystemAppearance.AppsDark;
             var text = Paint.Brush(dark ? Colors.White : Color.FromRgb(26, 26, 26));
             var subText = Paint.Brush(dark ? Color.FromRgb(200, 200, 200) : Color.FromRgb(80, 80, 80));
@@ -92,6 +93,12 @@ namespace Hamroh.UI.Notifications
             {
                 Text = body, FontSize = 13, Foreground = subText, TextWrapping = TextWrapping.Wrap
             });
+            if (notification.Actions.Count > 0)
+            {
+                var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+                foreach (var action in notification.Actions) buttons.Children.Add(ActionButton(action, dark, text));
+                lines.Children.Add(buttons);
+            }
 
             var close = new TextBlock
             {
@@ -123,6 +130,28 @@ namespace Hamroh.UI.Notifications
                 if (clicked != null) clicked();
             };
             return card;
+        }
+
+        /// <summary>The banner has no style sheet, so its buttons are drawn here.</summary>
+        UIElement ActionButton(NotificationAction action, bool dark, Brush text)
+        {
+            var button = new Border
+            {
+                Background = Paint.Brush(dark ? Color.FromRgb(64, 64, 64) : Color.FromRgb(230, 230, 230)),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(10, 5, 10, 5),
+                Margin = new Thickness(0, 0, 6, 4),
+                Cursor = Cursors.Hand,
+                Child = new TextBlock { Text = action.Label, FontSize = 12, Foreground = text }
+            };
+            button.MouseLeftButtonUp += (s, e) =>
+            {
+                // Otherwise the click would also open the main window
+                e.Handled = true;
+                Close();
+                action.Run();
+            };
+            return button;
         }
 
         static void Arrange()

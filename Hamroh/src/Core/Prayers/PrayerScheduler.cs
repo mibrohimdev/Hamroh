@@ -50,6 +50,12 @@ namespace Hamroh.Core.Prayers
             calculatedFor = now.Date;
         }
 
+        /// <summary>The times of any date, with the current settings.</summary>
+        public DateTime[] TimesFor(DateTime date)
+        {
+            return Day(date.Date, City.Find(settings.City));
+        }
+
         DateTime[] Day(DateTime date, City city)
         {
             return PrayerCalculator.Calculate(date, city.Lat, city.Lon, utcOffset(date.AddHours(12)), settings.Offsets,

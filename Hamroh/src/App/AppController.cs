@@ -7,6 +7,7 @@ using Hamroh.Core.Monitoring;
 using Hamroh.Core.Network;
 using Hamroh.Core.Notifications;
 using Hamroh.Core.Prayers;
+using Hamroh.Core.Reminders;
 using Hamroh.Core.Ramadan;
 using Hamroh.Infrastructure.Audio;
 using Hamroh.Infrastructure.Monitoring;
@@ -31,6 +32,9 @@ namespace Hamroh.App
         readonly TrafficLog traffic = new TrafficLog(AppPaths.Traffic);
         readonly ConnectionHistory connectionHistory = new ConnectionHistory();
         readonly ConnectionMonitor connections;
+        readonly Planner planner = new Planner();
+        readonly PlannerFile plannerFile = new PlannerFile(AppPaths.Planner);
+        readonly ReminderAnnouncer reminders;
         readonly AzanPlayer azan = new AzanPlayer();
         readonly ResourceWatcher resources = new ResourceWatcher();
         readonly PrayerScheduler scheduler;
@@ -52,11 +56,13 @@ namespace Hamroh.App
             if (setupAutoStart) StartupRegistration.RunAtSignIn(store);
 
             scheduler = new PrayerScheduler(Settings);
-            view = new MainView(store, traffic, connectionHistory);
+            plannerFile.Load(planner);
+            view = new MainView(store, traffic, connectionHistory, planner, scheduler.TimesFor);
             tray = new TrayIcon(ShowWindow, ToggleWidget, azan.Stop, Exit);
             widget = new WidgetHost(store, azan, ShowWindow, ToggleWidget, Exit);
             notifier = new Notifier(ShowWindow);
             announcer = new PrayerAnnouncer(Settings, scheduler, notifier, azan);
+            reminders = new ReminderAnnouncer(planner, notifier, scheduler.TimesFor, () => DateTime.Now);
             connections = new ConnectionMonitor(Settings, notifier, connectionHistory,
                 AppPaths.ConnectionHistory, AppPaths.KnownPrograms);
 
@@ -100,7 +106,7 @@ namespace Hamroh.App
             SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
             SystemEvents.TimeChanged += OnTimeChanged;
             // Don't lose traffic totals when the computer is shutting down
-            app.SessionEnding += delegate { traffic.Save(); connections.Save(); };
+            app.SessionEnding += delegate { traffic.Save(); connections.Save(); plannerFile.Save(planner); };
         }
 
         void OnSettingsChanged()
@@ -154,6 +160,12 @@ namespace Hamroh.App
             if (sample) Sample(now);
 
             foreach (var due in scheduler.TakeDue(now)) announcer.Announce(due, now);
+            if (sample)
+            {
+                reminders.Tick(now);
+                // Does nothing unless something changed
+                plannerFile.Save(planner);
+            }
 
             var status = scheduler.Status(now);
             var fast = Fast.Next(Settings, now, scheduler.Today, scheduler.Tomorrow);
@@ -250,6 +262,7 @@ namespace Hamroh.App
             SystemEvents.TimeChanged -= OnTimeChanged;
             traffic.Save();
             connections.Save();
+            plannerFile.Save(planner);
             azan.Stop();
             PopupWindow.CloseAll();
             widget.Close();

@@ -13,6 +13,7 @@
 
         <DockPanel Margin="0,8,0,10" LastChildFill="False">
             <RadioButton x:Name="NavHome" DockPanel.Dock="Top" Style="{DynamicResource NavItem}" Tag="&#xE80F;" Content="{DynamicResource L.NavHome}" IsChecked="True"/>
+            <RadioButton x:Name="NavPlans" DockPanel.Dock="Top" Style="{DynamicResource NavItem}" Tag="&#xE787;" Content="{DynamicResource L.NavPlans}"/>
             <RadioButton x:Name="NavNetwork" DockPanel.Dock="Top" Style="{DynamicResource NavItem}" Tag="&#xE774;" Content="{DynamicResource L.NavNetwork}"/>
             <RadioButton x:Name="NavSystem" DockPanel.Dock="Top" Style="{DynamicResource NavItem}" Tag="&#xE9D9;" Content="{DynamicResource L.NavSystem}"/>
             <RadioButton x:Name="NavSettings" DockPanel.Dock="Bottom" Style="{DynamicResource NavItem}" Tag="&#xE713;" Content="{DynamicResource L.NavSettings}"/>
