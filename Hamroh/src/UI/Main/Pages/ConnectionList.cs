@@ -27,14 +27,6 @@ namespace Hamroh.UI.Main.Pages
         const int RefreshSeconds = 2;
         const int DnsSeconds = 30;
 
-        sealed class Snapshot
-        {
-            public List<Connection> Connections;
-            public Dictionary<int, ProgramInfo> Programs;
-            /// <summary>Null when the cache was not read this time.</summary>
-            public Dictionary<IPAddress, string> Names;
-        }
-
         readonly ObservableCollection<ConnectionRow> rows = new ObservableCollection<ConnectionRow>();
         readonly ConnectionTracker tracker = new ConnectionTracker();
         readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
@@ -112,28 +104,15 @@ namespace Hamroh.UI.Main.Pages
             reading = true;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                Snapshot snapshot = null;
-                try { snapshot = ReadSnapshot(readDns); }
+                NetworkSnapshot snapshot = null;
+                try { snapshot = NetworkSnapshot.Read(readDns); }
                 // An unhandled error on this thread would end the app
                 catch (Exception ex) { ErrorLog.Write(ex); }
                 dispatcher.BeginInvoke(new Action(() => Apply(snapshot)));
             });
         }
 
-        static Snapshot ReadSnapshot(bool readDns)
-        {
-            var connections = ConnectionReader.Read();
-            var ids = new List<int>();
-            foreach (var c in connections) ids.Add(c.ProcessId);
-            return new Snapshot
-            {
-                Connections = connections,
-                Programs = ProgramReader.Read(ids),
-                Names = readDns ? DnsCacheReader.Read() : null
-            };
-        }
-
-        void Apply(Snapshot snapshot)
+        void Apply(NetworkSnapshot snapshot)
         {
             reading = false;
             if (snapshot == null) return;

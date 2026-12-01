@@ -52,7 +52,10 @@ namespace Hamroh.Infrastructure.Storage
                 (s, v) => s.LimitStartDay = Math.Max(1, Math.Min(31, v))),
             Flag("LimitAlerts", s => s.LimitAlerts, (s, v) => s.LimitAlerts = v),
             Text("LimitAlertCycle", s => s.LimitAlertCycle, (s, v) => s.LimitAlertCycle = v),
-            Number("LimitAlertLevel", s => s.LimitAlertLevel, (s, v) => s.LimitAlertLevel = v)
+            Number("LimitAlertLevel", s => s.LimitAlertLevel, (s, v) => s.LimitAlertLevel = v),
+            Flag("ConnectionHistory", s => s.ConnectionHistory, (s, v) => s.ConnectionHistory = v),
+            Number("HistoryDays", s => s.HistoryDays, (s, v) => s.HistoryDays = v == 30 ? 30 : 7),
+            Flag("NewProgramAlerts", s => s.NewProgramAlerts, (s, v) => s.NewProgramAlerts = v)
         };
 
         static Field Of(string key, Func<Settings, object> get, Action<Settings, string> set)

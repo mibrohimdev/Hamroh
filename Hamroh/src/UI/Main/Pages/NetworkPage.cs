@@ -24,10 +24,14 @@ namespace Hamroh.UI.Main.Pages
         readonly LimitSection limit;
         readonly ConnectionList connections;
         readonly BlockedList blocked;
+        readonly HistoryList records;
+        readonly HistorySection historySettings;
+        readonly RadioButton historyTab;
         readonly RadioButton connectionsTab;
         int selectedRange;
 
-        public NetworkPage(SettingsStore store, TrafficLog traffic, UsageHistory history, UiEvents events)
+        public NetworkPage(SettingsStore store, TrafficLog traffic, UsageHistory history,
+            ConnectionHistory connectionHistory, UiEvents events)
             : base("NetworkPage.xaml", "NavNetwork")
         {
             this.store = store;
@@ -44,7 +48,12 @@ namespace Hamroh.UI.Main.Pages
                     selectedRange = index;
                     events.OnRefreshRequested();
                 });
-            limit = new LimitSection(new SettingsContext { Store = store, Root = Root, Events = events });
+            var context = new SettingsContext { Store = store, Root = Root, Events = events };
+            limit = new LimitSection(context);
+            historySettings = new HistorySection(context);
+            records = new HistoryList(Root, connectionHistory);
+            historyTab = Find<RadioButton>("TabHistory");
+            historyTab.Checked += delegate { records.Show(); };
             var actions = new BlockActions(Root);
             connections = new ConnectionList(Root, actions);
             blocked = new BlockedList(Root, actions);
@@ -52,13 +61,15 @@ namespace Hamroh.UI.Main.Pages
             connectionsTab = Find<RadioButton>("TabConnections");
             // The list is filled right away, not at the next tick
             connectionsTab.Checked += delegate { events.OnRefreshRequested(); };
-            Tabs.Wire(Root, "Traffic", "Limit", "Connections", "Blocked");
+            Tabs.Wire(Root, "Traffic", "Limit", "Connections", "History", "Blocked");
         }
 
         public override void ApplyLanguage()
         {
             range.Refresh();
             limit.ApplyLanguage();
+            historySettings.ApplyLanguage();
+            records.ApplyLanguage();
             connections.ApplyLanguage();
             blocked.ApplyLanguage();
         }
@@ -74,6 +85,7 @@ namespace Hamroh.UI.Main.Pages
             RenderHistory(state.Now);
             RenderLimit(state.Now);
             if (connectionsTab.IsChecked == true) connections.Refresh(state.Now);
+            if (historyTab.IsChecked == true) records.Refresh(state.Now);
         }
 
         void RenderHistory(DateTime now)

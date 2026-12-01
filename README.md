@@ -73,7 +73,7 @@ It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgr
 
 ### Network traffic and data limit
 
-The **Tarmoq** (Network) page has four tabs:
+The **Tarmoq** (Network) page has five tabs:
 
 - **Trafik** (Traffic): the current speed, today's and this month's totals, and a history chart
   for the last 30 days, 12 weeks or 12 months. Point at a bar to see its download and upload.
@@ -86,6 +86,16 @@ The **Tarmoq** (Network) page has four tabs:
   internet, local, open ports or all, search it, pause it, copy an address or open the
   program's folder. No administrator rights are needed. The list is read every 2 seconds, only
   while the tab is open, and it isn't saved.
+- **Tarix** (History): two switches, both **off by default**.
+  - Saving the history of internet connections for 7 or 30 days. There is one entry per day for
+    each program and address, with the first and last time it was seen. Incoming connections are
+    grouped by your local port. You can search it and clear it.
+  - A notification when a program connects to the internet for the first time. Programs that are
+    connected when you turn it on for the very first time are taken as known. Programs are told
+    apart by file path, so an update that installs into a new folder is reported again. Several
+    new programs share one notification.
+
+  While either switch is on, connections are read every 5 seconds in the background.
 - **Bloklanganlar** (Blocked): the addresses and programs you blocked, with **Blokdan
   chiqarish** (Unblock) and **Hammasini ochish** (Unblock all). See [Blocking](#blocking).
 - A notification at 80% and 100% of the plan, once per period. You can turn it off.
@@ -281,7 +291,7 @@ The app code has no internet requests, telemetry or automatic updates. Network s
 the adapter counters exposed by the Windows API. To find the adapter that connects to the
 internet, the app only looks up the routing table. No packets are sent.
 
-The connections tab reads the TCP and UDP tables of Windows. Domain names come from the local
+The connections tab, the history and the new-program alert read the TCP and UDP tables of Windows. Domain names come from the local
 Windows DNS cache; the app doesn't send DNS queries to find them. It never reads the contents
 of network traffic.
 
@@ -294,11 +304,19 @@ Files are stored in `%APPDATA%\Hamroh`:
 |---|---|
 | `settings.txt` | Settings, including the paths of your selected azan files |
 | `traffic.txt` | Daily traffic. Entries older than 400 days are dropped when the file is saved |
+| `connections.txt` | Connection history: programs, their paths, internet addresses, ports, domain names and times. Only if you turn the history on |
+| `programs.txt` | Paths of the programs that have connected to the internet. Only if you turn the new-program alert on |
 | `error.log` | Unhandled UI errors. Once it exceeds 256 KB, the next error starts a new log |
 
 `settings.txt` and `traffic.txt` are written to a temporary file first, which then replaces the
 original. This protects the old file if a write is interrupted. Traffic is saved once a minute,
 when you quit the app and when the Windows session ends.
+
+The history shows which servers your computer talks to, so treat the file as private. It stays
+on your computer and isn't encrypted. Turning the history off stops recording but keeps what was
+saved until it expires or you click **Tarixni tozalash** (Clear history); a cleared history is
+removed from disk within a minute, or when you quit. It holds at most 20,000 entries; when it is
+full, new entries are skipped until old ones expire.
 
 The app writes the following to the current user's registry (`HKEY_CURRENT_USER`):
 
@@ -388,6 +406,7 @@ The script returns a non-zero exit code if a test fails.
 
 | File (`Hamroh\tests`) | Coverage |
 |---|---|
+| `App\ConnectionMonitorTests.cs` | The history (merging, expiry, saving, clearing) and the new-program alert |
 | `App\PrayerAnnouncerTests.cs` | Which notification and azan a due prayer event produces |
 | `Core\TrafficTests.cs` | Traffic history periods, the data plan period, forecast and alerts |
 | `Core\PrayerTests.cs` | Time calculation, current status and reminders |
@@ -436,10 +455,10 @@ flowchart TD
 
 | Folder | Contents |
 |---|---|
-| `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, startup registration, the upgrade from Namoz Monitor |
+| `App` | Entry point, `AppController`, `PrayerAnnouncer`, `WidgetHost`, `ConnectionMonitor`, startup registration, the upgrade from Namoz Monitor |
 | `Core\Prayers` | Astronomical calculation, cities, current status and reminder timing |
 | `Core\Ramadan` | Hijri date and the fasting countdown |
-| `Core\Network` | Traffic periods, the data plan period, its status and alerts; the connection model, tracking and filters |
+| `Core\Network` | Traffic periods, the data plan period, its status and alerts; the connection model, tracking, filters, history and known programs |
 | `Infrastructure\Network` | TCP and UDP tables, program names and paths, the DNS cache, Windows Firewall and starting the helper |
 | `..\helper` | `Hamroh.Firewall.exe`, the elevated helper. `build.ps1` compiles it from `helper` and the few `src` files it lists; it may use `Core` and `Infrastructure` |
 | `Core\Configuration`, `Core\Monitoring`, `Core\Notifications` | Settings data; load alerts, graph history and formatting; notification model and interfaces |

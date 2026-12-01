@@ -29,6 +29,8 @@ namespace Hamroh.App
         readonly SettingsStore store = new SettingsStore(AppPaths.Settings);
         readonly SystemStats stats = new SystemStats();
         readonly TrafficLog traffic = new TrafficLog(AppPaths.Traffic);
+        readonly ConnectionHistory connectionHistory = new ConnectionHistory();
+        readonly ConnectionMonitor connections;
         readonly AzanPlayer azan = new AzanPlayer();
         readonly ResourceWatcher resources = new ResourceWatcher();
         readonly PrayerScheduler scheduler;
@@ -50,11 +52,13 @@ namespace Hamroh.App
             if (setupAutoStart) StartupRegistration.RunAtSignIn(store);
 
             scheduler = new PrayerScheduler(Settings);
-            view = new MainView(store, traffic);
+            view = new MainView(store, traffic, connectionHistory);
             tray = new TrayIcon(ShowWindow, ToggleWidget, azan.Stop, Exit);
             widget = new WidgetHost(store, azan, ShowWindow, ToggleWidget, Exit);
             notifier = new Notifier(ShowWindow);
             announcer = new PrayerAnnouncer(Settings, scheduler, notifier, azan);
+            connections = new ConnectionMonitor(Settings, notifier, connectionHistory,
+                AppPaths.ConnectionHistory, AppPaths.KnownPrograms);
 
             WireView();
             WireAzan();
@@ -96,7 +100,7 @@ namespace Hamroh.App
             SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
             SystemEvents.TimeChanged += OnTimeChanged;
             // Don't lose traffic totals when the computer is shutting down
-            app.SessionEnding += delegate { traffic.Save(); };
+            app.SessionEnding += delegate { traffic.Save(); connections.Save(); };
         }
 
         void OnSettingsChanged()
@@ -177,6 +181,7 @@ namespace Hamroh.App
         {
             stats.Sample();
             view.PushHistory(stats);
+            connections.Tick(now);
 
             traffic.Add(now, stats.DownDelta, stats.UpDelta);
             if (Math.Abs((now - lastTrafficSave).TotalSeconds) >= TrafficSaveSeconds)
@@ -244,6 +249,7 @@ namespace Hamroh.App
             SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
             SystemEvents.TimeChanged -= OnTimeChanged;
             traffic.Save();
+            connections.Save();
             azan.Stop();
             PopupWindow.CloseAll();
             widget.Close();

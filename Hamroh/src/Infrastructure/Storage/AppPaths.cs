@@ -17,6 +17,8 @@ namespace Hamroh.Infrastructure.Storage
 
         public static string Settings { get { return Path.Combine(DataFolder, "settings.txt"); } }
         public static string Traffic { get { return Path.Combine(DataFolder, "traffic.txt"); } }
+        public static string ConnectionHistory { get { return Path.Combine(DataFolder, "connections.txt"); } }
+        public static string KnownPrograms { get { return Path.Combine(DataFolder, "programs.txt"); } }
         public static string ErrorLog { get { return Path.Combine(DataFolder, "error.log"); } }
         public static string NotificationIcon { get { return Path.Combine(DataFolder, "icon.png"); } }
     }

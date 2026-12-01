@@ -42,7 +42,13 @@ namespace Hamroh.Tests
             {
                 var store = new SettingsStore(temp.File("settings.txt"));
                 var settings = store.Settings;
-                var view = new MainView(store, new TrafficLog(temp.File("traffic.txt")));
+                var connectionHistory = new Hamroh.Core.Network.ConnectionHistory();
+                connectionHistory.Add(new Hamroh.Core.Network.ConnectionRecord
+                {
+                    FirstSeen = DateTime.Now, LastSeen = DateTime.Now, Program = "app", Address = "93.184.216.34", Port = 443
+                });
+                var view = new MainView(store, new TrafficLog(temp.File("traffic.txt")), connectionHistory);
+
                 var window = view.Window;
                 TaskbarWidget widget = null;
                 try
@@ -135,6 +141,16 @@ namespace Hamroh.Tests
                     Assert.True(blockedStatus.Text != L.T("ConnectionsLoading") &&
                                 blockedStatus.Text != L.T("BlockedUnreadable"), "bloklar: " + blockedStatus.Text);
                     Assert.True(!view.Find<Button>("UnblockButton").IsEnabled, "ochish tugmasi");
+
+                    // The history tab lists what was remembered and searches it
+                    view.Find<RadioButton>("TabHistory").IsChecked = true;
+                    window.UpdateLayout();
+                    Pump();
+                    var records = view.Find<ListBox>("HistoryRows");
+                    Assert.Equal(1, records.Items.Count, "tarix");
+                    view.Find<TextBox>("HistorySearch").Text = "yoq";
+                    Assert.Equal(0, records.Items.Count, "tarix qidiruvi");
+                    view.Find<TextBox>("HistorySearch").Text = "";
 
                     // The language changes while the app is running; selected values are kept
                     var languageBox = view.Find<ComboBox>("LanguageBox");

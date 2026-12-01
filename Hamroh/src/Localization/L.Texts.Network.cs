@@ -14,6 +14,21 @@ namespace Hamroh.Localization
                 { "TabTraffic", new[] { "Trafik", "Трафик", "Трафик" } },
                 { "TabLimit", new[] { "Limit", "Лимит", "Лимит" } },
                 { "TabConnections", new[] { "Ulanishlar", "Уланишлар", "Подключения" } },
+                { "TabHistory", new[] { "Tarix", "Тарих", "История" } },
+
+                // History tab and the new-program alert
+                { "HistoryEnabled", new[] { "Internet ulanishlari tarixini saqlash", "Интернет уланишлари тарихини сақлаш", "Сохранять историю интернет-подключений" } },
+                { "HistoryKeep", new[] { "Saqlash muddati", "Сақлаш муддати", "Срок хранения" } },
+                { "DaysCount", new[] { "{0} kun", "{0} кун", "{0} дней" } },
+                { "NewProgramAlerts", new[] { "Yangi dastur internetga ulansa ogohlantirish", "Янги дастур интернетга уланса огоҳлантириш", "Предупреждать о новой программе в интернете" } },
+                { "HistoryNote", new[] { "Tarix faqat shu kompyuterda saqlanadi va mahalliy tarmoq yozilmaydi. Ro'yxat har 5 soniyada o'qiladi, shuning uchun qisqa ulanishlar tushib qolishi mumkin. Ogohlantirish birinchi marta yoqilganda ulangan dasturlar «tanish» deb olinadi.", "Тарих фақат шу компьютерда сақланади ва маҳаллий тармоқ ёзилмайди. Рўйхат ҳар 5 сонияда ўқилади, шунинг учун қисқа уланишлар тушиб қолиши мумкин. Огоҳлантириш биринчи марта ёқилганда уланган дастурлар «таниш» деб олинади.", "История хранится только на этом компьютере, локальная сеть не записывается. Список читается каждые 5 секунд, поэтому короткие соединения могут не попасть в него. При первом включении предупреждений уже подключённые программы считаются знакомыми." } },
+                { "ClearHistory", new[] { "Tarixni tozalash", "Тарихни тозалаш", "Очистить историю" } },
+                { "ConfirmClearHistory", new[] { "Ulanishlar tarixi butunlay o'chirilsinmi? Uni qaytarib bo'lmaydi.", "Уланишлар тарихи бутунлай ўчирилсинми? Уни қайтариб бўлмайди.", "Полностью удалить историю подключений? Восстановить её нельзя." } },
+                { "HistoryEmpty", new[] { "Yozuv yo'q.", "Ёзув йўқ.", "Записей нет." } },
+                { "HistoryShown", new[] { "Ko'rsatilgan: {0} / {1}. Qolganini qidiruv bilan toping.", "Кўрсатилган: {0} / {1}. Қолганини қидирув билан топинг.", "Показано: {0} из {1}. Остальное найдите поиском." } },
+                { "LocalPort", new[] { "bizning port {0}", "бизнинг порт {0}", "наш порт {0}" } },
+                { "NewProgramTitle", new[] { "Yangi dastur internetga ulandi", "Янги дастур интернетга уланди", "Новая программа вышла в интернет" } },
+                { "AndMore", new[] { "va yana {0} ta", "ва яна {0} та", "и ещё {0}" } },
                 { "TabBlocked", new[] { "Bloklanganlar", "Блокланганлар", "Блокировки" } },
 
                 // Blocking

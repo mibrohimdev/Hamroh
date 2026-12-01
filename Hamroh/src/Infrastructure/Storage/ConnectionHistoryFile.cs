@@ -1,0 +1,82 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Hamroh.Core.Network;
+
+namespace Hamroh.Infrastructure.Storage
+{
+    /// <summary>The history file: one record per line, with tabs between the fields.</summary>
+    public static class ConnectionHistoryFile
+    {
+        const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
+        const int Fields = 8;
+
+        /// <summary>Adds the saved records. Broken lines and unreadable files are skipped.</summary>
+        public static void Load(string path, ConnectionHistory history)
+        {
+            try
+            {
+                if (!File.Exists(path)) return;
+                foreach (var line in File.ReadAllLines(path))
+                {
+                    var parts = line.Split('\t');
+                    DateTime first, last;
+                    int port;
+                    if (parts.Length != Fields || !Time(parts[0], out first) || !Time(parts[1], out last) ||
+                        !int.TryParse(parts[5], out port)) continue;
+                    history.Add(new ConnectionRecord
+                    {
+                        FirstSeen = first, LastSeen = last, Program = parts[2], Path = parts[3],
+                        Address = parts[4], Port = port, Incoming = parts[6] == "in", Domain = parts[7]
+                    });
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        /// <summary>An empty history removes the file. False if it could not be written.</summary>
+        public static bool Save(string path, ConnectionHistory history)
+        {
+            try
+            {
+                if (history.Count == 0)
+                {
+                    File.Delete(path);
+                    File.Delete(path + ".tmp");
+                    return true;
+                }
+                var text = new StringBuilder();
+                foreach (var r in history.Find(null))
+                    text.AppendLine(string.Join("\t", new[]
+                    {
+                        Time(r.FirstSeen), Time(r.LastSeen), Clean(r.Program), Clean(r.Path), Clean(r.Address),
+                        r.Port.ToString(CultureInfo.InvariantCulture), r.Incoming ? "in" : "out", Clean(r.Domain)
+                    }));
+                SafeFile.WriteAllText(path, text.ToString());
+                return true;
+            }
+            // The folder doesn't exist yet: there is nothing to delete
+            catch (DirectoryNotFoundException) { return history.Count == 0; }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+        }
+
+        static string Time(DateTime time)
+        {
+            return time.ToString(TimeFormat, CultureInfo.InvariantCulture);
+        }
+
+        static bool Time(string text, out DateTime time)
+        {
+            return DateTime.TryParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
+        }
+
+        /// <summary>A domain name comes from outside, so it must not break the line format.</summary>
+        static string Clean(string value)
+        {
+            return value.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+        }
+    }
+}

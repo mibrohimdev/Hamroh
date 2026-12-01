@@ -31,5 +31,9 @@ namespace Hamroh.Core.Configuration
         public bool LimitAlerts = true;     // has an effect only when a limit is set
         public string LimitAlertCycle = ""; // the period of the last announced threshold
         public int LimitAlertLevel = 0;     // that threshold: 0, 80 or 100
+        // Both are off at first: the history records which servers the computer talks to
+        public bool ConnectionHistory = false;
+        public int HistoryDays = 7;         // 7 or 30
+        public bool NewProgramAlerts = false;
     }
 }

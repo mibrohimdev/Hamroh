@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Hamroh.Core.Network;
 using Hamroh.Infrastructure.Monitoring;
 using Hamroh.Infrastructure.Storage;
 using Hamroh.Localization;
@@ -24,7 +25,7 @@ namespace Hamroh.UI.Main
         readonly SettingsPage settingsPage;
         readonly Pages.Page[] pages;
 
-        public MainView(SettingsStore store, TrafficLog traffic)
+        public MainView(SettingsStore store, TrafficLog traffic, ConnectionHistory connections)
         {
             L.Language = store.Settings.Language;
             Window = XamlResources.Load<Window>("MainWindow.xaml");
@@ -34,7 +35,7 @@ namespace Hamroh.UI.Main
             pages = new Pages.Page[]
             {
                 new HomePage(store.Settings, traffic, history),
-                new NetworkPage(store, traffic, history, Events),
+                new NetworkPage(store, traffic, history, connections, Events),
                 systemPage = new SystemPage(store.Settings, traffic, history, Events),
                 settingsPage = new SettingsPage(store, Events)
             };
