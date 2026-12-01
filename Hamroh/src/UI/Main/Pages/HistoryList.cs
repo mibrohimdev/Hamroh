@@ -76,9 +76,10 @@ namespace Hamroh.UI.Main.Pages
                 : r.Address;
             string time = r.FirstSeen.ToString("dd.MM  HH:mm", CultureInfo.InvariantCulture) + " – " +
                           r.LastSeen.ToString("HH:mm", CultureInfo.InvariantCulture);
+            string guess = r.DirectionGuessed ? "Guess" : "";
             string detail = r.Incoming
-                ? L.T("DirectionIncoming") + " · " + L.F("LocalPort", r.Port)
-                : L.T("DirectionOutgoing");
+                ? L.T("DirectionIncoming" + guess) + " · " + L.F("LocalPort", r.Port)
+                : L.T("DirectionOutgoing" + guess);
             string from = r.Domain.Length > 0 ? r.Domain : r.Path;
             if (from.Length > 0) detail += " · " + from;
             return new HistoryRow(r.Program, where, time, detail);

@@ -30,9 +30,11 @@ namespace Hamroh.Core.Network
             else
             {
                 bool learnedDomain = known.Domain.Length == 0 && seen.Domain.Length > 0;
-                if (!learnedDomain && seen.LastSeen <= known.LastSeen) return;
+                bool confirmed = known.DirectionGuessed && !seen.DirectionGuessed;
+                if (!learnedDomain && !confirmed && seen.LastSeen <= known.LastSeen) return;
                 if (seen.LastSeen > known.LastSeen) known.LastSeen = seen.LastSeen;
                 if (learnedDomain) known.Domain = seen.Domain;
+                if (confirmed) known.DirectionGuessed = false;
             }
             Version++;
         }

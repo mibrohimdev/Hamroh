@@ -11,6 +11,9 @@ namespace Hamroh.Infrastructure.Storage
     {
         const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
         const int Fields = 8;
+        // A direction that Windows reported has this mark. Without it the direction is a guess,
+        // as in every file saved before Windows was asked
+        const string Reported = "+";
 
         /// <summary>Adds the saved records. Broken lines and unreadable files are skipped.</summary>
         public static void Load(string path, ConnectionHistory history)
@@ -28,7 +31,8 @@ namespace Hamroh.Infrastructure.Storage
                     history.Add(new ConnectionRecord
                     {
                         FirstSeen = first, LastSeen = last, Program = parts[2], Path = parts[3],
-                        Address = parts[4], Port = port, Incoming = parts[6] == "in", Domain = parts[7]
+                        Address = parts[4], Port = port, Incoming = parts[6].TrimEnd(Reported[0]) == "in",
+                        DirectionGuessed = !parts[6].EndsWith(Reported, StringComparison.Ordinal), Domain = parts[7]
                     });
                 }
             }
@@ -52,7 +56,8 @@ namespace Hamroh.Infrastructure.Storage
                     text.AppendLine(string.Join("\t", new[]
                     {
                         Time(r.FirstSeen), Time(r.LastSeen), Clean(r.Program), Clean(r.Path), Clean(r.Address),
-                        r.Port.ToString(CultureInfo.InvariantCulture), r.Incoming ? "in" : "out", Clean(r.Domain)
+                        r.Port.ToString(CultureInfo.InvariantCulture),
+                        (r.Incoming ? "in" : "out") + (r.DirectionGuessed ? "" : Reported), Clean(r.Domain)
                     }));
                 SafeFile.WriteAllText(path, text.ToString());
                 return true;

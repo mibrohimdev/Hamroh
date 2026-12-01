@@ -9,10 +9,14 @@ namespace Hamroh.UI.Main.Pages
         public string Target { get { return Block.Target; } }
         public string Kind { get; private set; }
 
-        public BlockedRow(Block block, string kind)
+        /// <summary>The block's connections from the history.</summary>
+        public string Contacts { get; private set; }
+
+        public BlockedRow(Block block, string kind, string contacts)
         {
             Block = block;
             Kind = kind;
+            Contacts = contacts;
         }
     }
 }

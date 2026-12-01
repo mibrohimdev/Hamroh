@@ -129,6 +129,7 @@ namespace Hamroh.App
                 // The other side of an incoming connection uses a new port every time
                 Port = incoming ? c.LocalPort : c.RemotePort,
                 Incoming = incoming,
+                DirectionGuessed = item.DirectionGuessed,
                 Domain = domain ?? ""
             };
         }

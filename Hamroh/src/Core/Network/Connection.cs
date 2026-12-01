@@ -13,6 +13,11 @@ namespace Hamroh.Core.Network
         public int RemotePort;
         public ConnectionState State;
         public int ProcessId;
+        /// <summary>
+        /// Who opened a TCP connection, as Windows reports it. None for an open port, and
+        /// when Windows gave no answer.
+        /// </summary>
+        public ConnectionDirection ReportedDirection;
 
         /// <summary>Waiting for others to connect or send.</summary>
         public bool IsOpenPort { get { return Udp || State == ConnectionState.Listening; } }

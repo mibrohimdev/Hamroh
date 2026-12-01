@@ -12,12 +12,14 @@ namespace Hamroh.Localization
                 // Menu and pages
                 { "NavHome", new[] { "Asosiy", "Асосий", "Главная" } },
                 { "NavSystem", new[] { "Tizim", "Тизим", "Система" } },
-                { "NavSettings", new[] { "Sozlama", "Созлама", "Настройки" } },
+                { "NavSettings", new[] { "Sozlamalar", "Созламалар", "Настройки" } },
 
                 // Home page
                 { "BetweenPrayers", new[] { "Namoz oralig'i", "Намоз оралиғи", "Между намазами" } },
                 { "CurrentPrayer", new[] { "Hozir {0} vaqti", "Ҳозир {0} вақти", "Сейчас время: {0}" } },
                 { "UntilPrayer", new[] { "{0}gacha", "{0}гача", "далее: {0}" } },
+                { "TileNow", new[] { "Hozir", "Ҳозир", "Сейчас" } },
+                { "TileNext", new[] { "Keyingi", "Кейинги", "Далее" } },
                 { "Elapsed", new[] { "{0}% o'tdi", "{0}% ўтди", "прошло {0}%" } },
                 { "Cores", new[] { "{0} yadro", "{0} ядро", "Ядер: {0}" } },
                 { "Internet", new[] { "Internet", "Интернет", "Интернет" } },

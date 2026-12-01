@@ -18,11 +18,14 @@ namespace Hamroh.UI.Main
                 button.Checked += delegate { panel.Visibility = Visibility.Visible; };
                 button.Unchecked += delegate { panel.Visibility = Visibility.Collapsed; };
             }
-            // A page keeps its scroll position, which would hide the top of the next tab
-            var scroll = root as ScrollViewer;
-            if (scroll == null) return;
+            // A scrolling page or panel keeps its position, which would hide the top of the next tab
+            var page = root as ScrollViewer;
             foreach (var name in names)
-                ((RadioButton)root.FindName("Tab" + name)).Checked += delegate { scroll.ScrollToTop(); };
+            {
+                var scroll = page ?? root.FindName("Panel" + name) as ScrollViewer;
+                if (scroll != null)
+                    ((RadioButton)root.FindName("Tab" + name)).Checked += delegate { scroll.ScrollToTop(); };
+            }
         }
     }
 }

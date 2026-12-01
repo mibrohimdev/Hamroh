@@ -14,6 +14,8 @@ namespace Hamroh.Core.Network
         public string Address = "";
         public int Port;
         public bool Incoming;
+        /// <summary>Windows has not reported the direction; Incoming is our own guess.</summary>
+        public bool DirectionGuessed;
         /// <summary>Empty if it was not in the DNS cache.</summary>
         public string Domain = "";
 

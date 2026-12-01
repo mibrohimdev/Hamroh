@@ -1,22 +1,33 @@
-<ScrollViewer xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-    <ScrollViewer.Resources>
+        Margin="24,16,20,16" Visibility="Collapsed">
+    <Grid.Resources>
         <!-- Date, weekday, Hijri date and six times; the header uses the same columns -->
         <DataTemplate x:Key="MonthRowTemplate">
-            <StackPanel TextElement.FontWeight="{Binding Weight}" TextElement.FontSize="13">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding First}" Width="46"/>
-                    <TextBlock Text="{Binding Second}" Width="30"/>
-                    <TextBlock Text="{Binding Third}" Width="156" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding Times[0]}" Width="62" TextAlignment="Right"/>
-                    <TextBlock Text="{Binding Times[1]}" Width="62" TextAlignment="Right"/>
-                    <TextBlock Text="{Binding Times[2]}" Width="62" TextAlignment="Right"/>
-                    <TextBlock Text="{Binding Times[3]}" Width="62" TextAlignment="Right"/>
-                    <TextBlock Text="{Binding Times[4]}" Width="62" TextAlignment="Right"/>
-                    <TextBlock Text="{Binding Times[5]}" Width="62" TextAlignment="Right"/>
-                </StackPanel>
-                <TextBlock x:Name="note" Text="{Binding Note}" Foreground="{DynamicResource Accent}" FontSize="11"/>
+            <StackPanel TextElement.FontWeight="{Binding Weight}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="56"/>
+                        <ColumnDefinition Width="34"/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="62"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding First}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Second}"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Third}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="3" Text="{Binding Times[0]}" TextAlignment="Right"/>
+                    <TextBlock Grid.Column="4" Text="{Binding Times[1]}" TextAlignment="Right"/>
+                    <TextBlock Grid.Column="5" Text="{Binding Times[2]}" TextAlignment="Right"/>
+                    <TextBlock Grid.Column="6" Text="{Binding Times[3]}" TextAlignment="Right"/>
+                    <TextBlock Grid.Column="7" Text="{Binding Times[4]}" TextAlignment="Right"/>
+                    <TextBlock Grid.Column="8" Text="{Binding Times[5]}" TextAlignment="Right"/>
+                </Grid>
+                <TextBlock x:Name="note" Text="{Binding Note}" Foreground="{DynamicResource AccentText}" FontSize="13" FontWeight="SemiBold"/>
             </StackPanel>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Note}" Value="{x:Null}">
@@ -27,75 +38,84 @@
 
         <!-- Day of Ramadan, weekday, date, end of sahar and iftar -->
         <DataTemplate x:Key="RamadanRowTemplate">
-            <StackPanel TextElement.FontWeight="{Binding Weight}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding First}" Width="90"/>
-                    <TextBlock Text="{Binding Second}" Width="50"/>
-                    <TextBlock Text="{Binding Third}" Width="140"/>
-                    <TextBlock Text="{Binding Times[0]}" Width="110" TextAlignment="Right"/>
-                    <TextBlock Text="{Binding Times[1]}" Width="110" TextAlignment="Right"/>
-                </StackPanel>
-            </StackPanel>
+            <Grid TextElement.FontWeight="{Binding Weight}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="120"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding First}"/>
+                <TextBlock Grid.Column="1" Text="{Binding Second}"/>
+                <TextBlock Grid.Column="2" Text="{Binding Third}"/>
+                <TextBlock Grid.Column="3" Text="{Binding Times[0]}" TextAlignment="Right"/>
+                <TextBlock Grid.Column="4" Text="{Binding Times[1]}" TextAlignment="Right"/>
+            </Grid>
         </DataTemplate>
 
         <DataTemplate x:Key="DateRowTemplate">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Left" Text="{Binding Left}" Width="100" VerticalAlignment="Center"/>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding Right}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            <DockPanel Margin="0,3">
+                <TextBlock DockPanel.Dock="Left" Text="{Binding Left}" Width="120" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Right}" Foreground="{DynamicResource AccentText}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
                 <StackPanel>
                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     <TextBlock Text="{Binding Detail}" Style="{DynamicResource Caption}"/>
                 </StackPanel>
             </DockPanel>
         </DataTemplate>
-    </ScrollViewer.Resources>
+    </Grid.Resources>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition/>
+    </Grid.RowDefinitions>
 
-    <StackPanel Margin="8,10,16,10">
-        <TextBlock Text="{DynamicResource L.PrayersTitle}" Style="{DynamicResource PageTitle}"/>
+    <TextBlock Text="{DynamicResource L.PrayersTitle}" Style="{DynamicResource PageTitle}"/>
 
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+    <Border Grid.Row="1" Style="{DynamicResource TabBar}">
+        <StackPanel Orientation="Horizontal">
             <RadioButton x:Name="TabMonth" GroupName="PrayerTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabMonth}" IsChecked="True"/>
             <RadioButton x:Name="TabRamadan" GroupName="PrayerTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabRamadan}"/>
             <RadioButton x:Name="TabDates" GroupName="PrayerTabs" Style="{DynamicResource TabItem}" Content="{DynamicResource L.TabDates}"/>
         </StackPanel>
+    </Border>
 
-        <StackPanel x:Name="PanelMonth">
-            <Border Style="{DynamicResource CardStyle}" Padding="8,10">
-                <StackPanel>
-                    <DockPanel Margin="4,0,4,8">
-                        <Button x:Name="NextMonthButton" DockPanel.Dock="Right" Content="›" Padding="12,4" Margin="6,0,0,0"
-                                AutomationProperties.Name="{DynamicResource L.NextMonth}" ToolTip="{DynamicResource L.NextMonth}"/>
-                        <Button x:Name="PreviousMonthButton" DockPanel.Dock="Right" Content="‹" Padding="12,4" Margin="6,0,0,0"
-                                AutomationProperties.Name="{DynamicResource L.PreviousMonth}" ToolTip="{DynamicResource L.PreviousMonth}"/>
-                        <Button x:Name="ThisMonthButton" DockPanel.Dock="Right" Content="{DynamicResource L.Today}" Padding="12,4"/>
-                        <TextBlock x:Name="MonthTitle" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
-                    </DockPanel>
-                    <ContentControl x:Name="MonthHeader" ContentTemplate="{StaticResource MonthRowTemplate}" Margin="8,0,0,4"
-                                    Foreground="{DynamicResource SubText}" Focusable="False"/>
-                    <ListBox x:Name="MonthRows" Height="270" ItemTemplate="{StaticResource MonthRowTemplate}"/>
-                    <Button x:Name="DayReminderButton" Content="{DynamicResource L.AddDayReminder}" HorizontalAlignment="Right" Margin="0,8,4,0"/>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+    <Border x:Name="PanelMonth" Grid.Row="2" Style="{DynamicResource CardStyle}" Padding="10,12" Margin="0">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="8,0,6,10">
+                <Button x:Name="NextMonthButton" DockPanel.Dock="Right" Content="›" FontSize="20" Padding="16,0" Margin="6,0,0,0"
+                        AutomationProperties.Name="{DynamicResource L.NextMonth}" ToolTip="{DynamicResource L.NextMonth}"/>
+                <Button x:Name="PreviousMonthButton" DockPanel.Dock="Right" Content="‹" FontSize="20" Padding="16,0" Margin="6,0,0,0"
+                        AutomationProperties.Name="{DynamicResource L.PreviousMonth}" ToolTip="{DynamicResource L.PreviousMonth}"/>
+                <Button x:Name="ThisMonthButton" DockPanel.Dock="Right" Content="{DynamicResource L.Today}"/>
+                <TextBlock x:Name="MonthTitle" FontWeight="SemiBold" FontSize="20" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Button x:Name="DayReminderButton" DockPanel.Dock="Bottom" Style="{DynamicResource PrimaryButton}" Content="{DynamicResource L.AddDayReminder}" HorizontalAlignment="Right" Margin="0,10,6,0"/>
+            <!-- The right margin matches the row padding and the scrollbar -->
+            <ContentControl x:Name="MonthHeader" DockPanel.Dock="Top" ContentTemplate="{StaticResource MonthRowTemplate}" Margin="11,0,25,6"
+                            HorizontalContentAlignment="Stretch" Foreground="{DynamicResource SubText}" FontSize="13" Focusable="False"/>
+            <ListBox x:Name="MonthRows" ItemTemplate="{StaticResource MonthRowTemplate}"/>
+        </DockPanel>
+    </Border>
 
-        <StackPanel x:Name="PanelRamadan" Visibility="Collapsed">
-            <Border Style="{DynamicResource CardStyle}" Padding="8,10">
-                <StackPanel>
-                    <TextBlock x:Name="RamadanTitle" FontWeight="SemiBold" FontSize="16" Margin="8,0,0,2" TextWrapping="Wrap"/>
-                    <TextBlock x:Name="RamadanStatus" Margin="8,0,0,10"/>
-                    <ContentControl x:Name="RamadanHeader" ContentTemplate="{StaticResource RamadanRowTemplate}" Margin="8,0,0,4"
-                                    Foreground="{DynamicResource SubText}" Focusable="False"/>
-                    <ListBox x:Name="RamadanRows" Height="280" ItemTemplate="{StaticResource RamadanRowTemplate}"/>
-                </StackPanel>
-            </Border>
-            <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="2,0,0,0" Text="{DynamicResource L.RamadanNote}"/>
-        </StackPanel>
+    <DockPanel x:Name="PanelRamadan" Grid.Row="2" Visibility="Collapsed">
+        <TextBlock DockPanel.Dock="Bottom" Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="2,8,0,0" Text="{DynamicResource L.RamadanNote}"/>
+        <Border Style="{DynamicResource CardStyle}" Padding="10,12" Margin="0">
+            <DockPanel>
+                <TextBlock x:Name="RamadanTitle" DockPanel.Dock="Top" Style="{DynamicResource CardTitle}" Margin="8,0,0,2" TextWrapping="Wrap"/>
+                <TextBlock x:Name="RamadanStatus" DockPanel.Dock="Top" Margin="8,0,0,10"/>
+                <ContentControl x:Name="RamadanHeader" DockPanel.Dock="Top" ContentTemplate="{StaticResource RamadanRowTemplate}" Margin="11,0,25,6"
+                                HorizontalContentAlignment="Stretch" Foreground="{DynamicResource SubText}" FontSize="13" Focusable="False"/>
+                <ListBox x:Name="RamadanRows" ItemTemplate="{StaticResource RamadanRowTemplate}"/>
+            </DockPanel>
+        </Border>
+    </DockPanel>
 
-        <StackPanel x:Name="PanelDates" Visibility="Collapsed">
-            <Border Style="{DynamicResource CardStyle}" Padding="12,10">
-                <ListBox x:Name="DateRows" Height="320" ItemTemplate="{StaticResource DateRowTemplate}"/>
-            </Border>
-            <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="2,0,0,0" Text="{DynamicResource L.HijriNote}"/>
-        </StackPanel>
-    </StackPanel>
-</ScrollViewer>
+    <DockPanel x:Name="PanelDates" Grid.Row="2" Visibility="Collapsed">
+        <TextBlock DockPanel.Dock="Bottom" Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="2,8,0,0" Text="{DynamicResource L.HijriNote}"/>
+        <Border Style="{DynamicResource CardStyle}" Padding="10,12" Margin="0">
+            <ListBox x:Name="DateRows" ItemTemplate="{StaticResource DateRowTemplate}"/>
+        </Border>
+    </DockPanel>
+</Grid>

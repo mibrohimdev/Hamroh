@@ -124,6 +124,48 @@ namespace Hamroh.Tests
             Assert.Equal("Another program's rule", string.Join(";", firewall.Rules));
         }
 
+        static ConnectionRecord Seen(string path, string address, bool incoming, int hour, int minute)
+        {
+            var time = new DateTime(2026, 12, 1, hour, minute, 30);
+            return new ConnectionRecord
+            {
+                FirstSeen = time, LastSeen = time, Program = System.IO.Path.GetFileName(path), Path = path,
+                Address = address, Port = 443, Incoming = incoming
+            };
+        }
+
+        [Test]
+        static void ABlockFindsItsConnectionsInTheHistory()
+        {
+            var records = new[]
+            {
+                Seen(@"C:\Apps\a.exe", "93.184.216.34", false, 11, 0),
+                Seen(@"C:\Apps\a.exe", "93.184.216.34", false, 12, 9),
+                Seen(@"C:\Apps\b.exe", "93.184.216.34", true, 12, 15),
+                Seen(@"C:\Apps\a.exe", "1.1.1.1", false, 12, 20)
+            };
+            var ip = new Block { Target = "93.184.216.34", Direction = BlockDirection.Both };
+            var found = BlockContact.Find(ip, records);
+            Assert.Equal(2, found.Count);
+            Assert.Equal("b.exe", found[0].Program);
+            Assert.Equal(new DateTime(2026, 12, 1, 11, 0, 30), found[1].FirstSeen);
+            Assert.Equal("443", string.Join(",", found[1].Ports));
+
+            // The minute the block was added in doesn't count as "after"
+            var added = new DateTime(2026, 12, 1, 12, 9, 0);
+            Assert.True(found[0].SeenAfter(added), "later");
+            Assert.True(!found[1].SeenAfter(added), "same minute");
+            Assert.True(!found[0].SeenAfter(DateTime.MinValue), "unknown date");
+
+            ip.Direction = BlockDirection.Out;
+            Assert.Equal(1, BlockContact.Find(ip, records).Count);
+
+            var program = new Block { Program = true, Target = @"c:\apps\A.EXE", Direction = BlockDirection.Both };
+            var own = BlockContact.Find(program, records);
+            Assert.Equal(1, own.Count);
+            Assert.Equal(2, own[0].Addresses.Count);
+        }
+
         /// <summary>
         /// Fills a real rule object without adding it, which needs no administrator rights,
         /// and reads the existing rules.

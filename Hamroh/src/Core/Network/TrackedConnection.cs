@@ -7,6 +7,8 @@ namespace Hamroh.Core.Network
     {
         public Connection Connection;
         public ConnectionDirection Direction;
+        /// <summary>The direction is our own guess, because Windows has not reported it.</summary>
+        public bool DirectionGuessed;
         public DateTime FirstSeen;
     }
 }

@@ -59,7 +59,7 @@ namespace Hamroh.UI.Notifications
             closeAt = !notification.Stay ? DateTime.Now + ShortLife : notification.Expires ?? DateTime.MaxValue;
 
             SizeToContent = SizeToContent.Height;
-            Width = 380;
+            Width = 440;
             Title = notification.Title;
             Content = Build(notification, clicked);
 
@@ -79,30 +79,34 @@ namespace Hamroh.UI.Notifications
         {
             string title = notification.Title, body = notification.Body;
             bool dark = SystemAppearance.AppsDark;
-            var text = Paint.Brush(dark ? Colors.White : Color.FromRgb(26, 26, 26));
-            var subText = Paint.Brush(dark ? Color.FromRgb(200, 200, 200) : Color.FromRgb(80, 80, 80));
+            bool highContrast = SystemParameters.HighContrast;
+            Brush text = highContrast ? SystemColors.WindowTextBrush
+                : Paint.Brush(dark ? Colors.White : Color.FromRgb(26, 26, 26));
+            Brush subText = highContrast ? SystemColors.WindowTextBrush
+                : Paint.Brush(dark ? Color.FromRgb(200, 200, 200) : Color.FromRgb(80, 80, 80));
 
             var lines = new StackPanel();
-            lines.Children.Add(new TextBlock { Text = "Hamroh", FontSize = 12, Foreground = subText });
+            lines.Children.Add(new TextBlock { Text = "Hamroh", FontSize = 13, Foreground = subText });
             lines.Children.Add(new TextBlock
             {
-                Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = text,
+                Text = title, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = text,
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 2)
             });
             lines.Children.Add(new TextBlock
             {
-                Text = body, FontSize = 13, Foreground = subText, TextWrapping = TextWrapping.Wrap
+                Text = body, FontSize = 15, Foreground = subText, TextWrapping = TextWrapping.Wrap
             });
             if (notification.Actions.Count > 0)
             {
-                var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-                foreach (var action in notification.Actions) buttons.Children.Add(ActionButton(action, dark, text));
+                var buttons = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+                for (int i = 0; i < notification.Actions.Count; i++)
+                    buttons.Children.Add(ActionButton(notification.Actions[i], i == 0, dark, text));
                 lines.Children.Add(buttons);
             }
 
             var close = new TextBlock
             {
-                Text = "✕", FontSize = 13, Foreground = subText, Background = Brushes.Transparent,
+                Text = "✕", FontSize = 16, Foreground = subText, Background = Brushes.Transparent,
                 Padding = new Thickness(8, 0, 0, 8), VerticalAlignment = VerticalAlignment.Top,
                 Cursor = Cursors.Hand
             };
@@ -115,11 +119,13 @@ namespace Hamroh.UI.Notifications
 
             var card = new Border
             {
-                Background = Paint.Brush(dark ? Color.FromRgb(44, 44, 44) : Color.FromRgb(249, 249, 249)),
-                BorderBrush = Paint.Brush(dark ? Color.FromRgb(70, 70, 70) : Color.FromRgb(204, 204, 204)),
+                Background = highContrast ? SystemColors.WindowBrush
+                    : Paint.Brush(dark ? Color.FromRgb(44, 44, 44) : Color.FromRgb(249, 249, 249)),
+                BorderBrush = highContrast ? SystemColors.WindowTextBrush
+                    : Paint.Brush(dark ? Color.FromRgb(70, 70, 70) : Color.FromRgb(204, 204, 204)),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(16, 12, 14, 14),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(18, 14, 16, 16),
                 Margin = new Thickness(8, Gap, 12, Gap),
                 Cursor = Cursors.Hand,
                 Child = panel
@@ -133,16 +139,27 @@ namespace Hamroh.UI.Notifications
         }
 
         /// <summary>The banner has no style sheet, so its buttons are drawn here.</summary>
-        UIElement ActionButton(NotificationAction action, bool dark, Brush text)
+        UIElement ActionButton(NotificationAction action, bool primary, bool dark, Brush text)
         {
+            bool highContrast = SystemParameters.HighContrast;
+            var accent = highContrast ? SystemColors.HighlightColor : SystemAppearance.Accent(dark);
+            var plain = highContrast ? SystemColors.WindowColor
+                : dark ? Color.FromRgb(68, 68, 68) : Color.FromRgb(228, 228, 228);
             var button = new Border
             {
-                Background = Paint.Brush(dark ? Color.FromRgb(64, 64, 64) : Color.FromRgb(230, 230, 230)),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(10, 5, 10, 5),
-                Margin = new Thickness(0, 0, 6, 4),
+                Background = Paint.Brush(primary ? accent : plain),
+                BorderBrush = highContrast ? SystemColors.WindowTextBrush : null,
+                BorderThickness = new Thickness(highContrast ? 1 : 0),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(11, 8, 11, 8),
+                Margin = new Thickness(0, 0, 6, 6),
                 Cursor = Cursors.Hand,
-                Child = new TextBlock { Text = action.Label, FontSize = 12, Foreground = text }
+                Child = new TextBlock
+                {
+                    Text = action.Label, FontSize = 14,
+                    Foreground = !primary ? text
+                        : highContrast ? SystemColors.HighlightTextBrush : Paint.Brush(Theme.TextOn(accent))
+                }
             };
             button.MouseLeftButtonUp += (s, e) =>
             {

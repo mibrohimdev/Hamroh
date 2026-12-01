@@ -211,9 +211,10 @@ namespace Hamroh.UI.Main.Pages
         static string Detail(TrackedConnection item, string domain, string path)
         {
             string protocol = item.Connection.Udp ? "UDP" : "TCP";
+            string guess = item.DirectionGuessed ? "Guess" : "";
             string direction =
-                item.Direction == ConnectionDirection.Incoming ? " · " + L.T("DirectionIncoming") :
-                item.Direction == ConnectionDirection.Outgoing ? " · " + L.T("DirectionOutgoing") : "";
+                item.Direction == ConnectionDirection.Incoming ? " · " + L.T("DirectionIncoming" + guess) :
+                item.Direction == ConnectionDirection.Outgoing ? " · " + L.T("DirectionOutgoing" + guess) : "";
             string where = !string.IsNullOrEmpty(domain) ? domain : path;
             return protocol + direction + (string.IsNullOrEmpty(where) ? "" : " · " + where);
         }

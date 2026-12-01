@@ -18,6 +18,7 @@ namespace Hamroh.UI.Main.Pages
     sealed class BlockedList : ILocalized
     {
         readonly BlockActions actions;
+        readonly ConnectionHistory history;
         readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
         readonly ListBox list;
         readonly Button unblock, unblockAll, reload;
@@ -26,9 +27,10 @@ namespace Hamroh.UI.Main.Pages
         List<Block> blocks;
         bool firewallOn = true, failed, reading, readAgain;
 
-        public BlockedList(FrameworkElement root, BlockActions actions)
+        public BlockedList(FrameworkElement root, BlockActions actions, ConnectionHistory history)
         {
             this.actions = actions;
+            this.history = history;
             list = (ListBox)root.FindName("BlockedRows");
             unblock = (Button)root.FindName("UnblockButton");
             unblockAll = (Button)root.FindName("UnblockAllButton");
@@ -97,13 +99,15 @@ namespace Hamroh.UI.Main.Pages
         {
             var selected = list.SelectedItem as BlockedRow;
             list.Items.Clear();
+            var records = history.Find(null);
             if (blocks != null)
                 foreach (var block in blocks)
                 {
                     var row = new BlockedRow(block,
                         L.T(block.Program ? "KindProgram" : "KindIp") + " · " + L.T("Direction" + block.Direction) +
                         (block.Added == DateTime.MinValue ? ""
-                            : " · " + L.F("BlockedOn", ReminderText.DayAndTime(block.Added))));
+                            : " · " + L.F("BlockedOn", ReminderText.DayAndTime(block.Added))),
+                        BlockContactText.Describe(block, BlockContact.Find(block, records)));
                     list.Items.Add(row);
                     if (selected != null && selected.Target == row.Target) list.SelectedItem = row;
                 }

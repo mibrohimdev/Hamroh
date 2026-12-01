@@ -42,7 +42,7 @@ namespace Hamroh.UI.Main.Pages
                     new TextBlock(),
                     new TextBlock()
                 };
-                list.Children.Add(Row(cells[i][0], cells[i][1], cells[i][2], false));
+                list.Children.Add(Row(cells[i][0], cells[i][1], cells[i][2], false, i % 2 == 0));
             }
         }
 
@@ -52,10 +52,10 @@ namespace Hamroh.UI.Main.Pages
             sort.Refresh();
         }
 
-        static UIElement Row(TextBlock name, TextBlock cpu, TextBlock memory, bool header)
+        static UIElement Row(TextBlock name, TextBlock cpu, TextBlock memory, bool header, bool tinted = false)
         {
-            var row = new Grid { Margin = new Thickness(0, 4, 6, 4) };
-            double[] widths = { 0, 52, 70 };
+            var row = new Grid();
+            double[] widths = { 0, 80, 100 };
             var columns = new[] { name, cpu, memory };
             for (int i = 0; i < columns.Length; i++)
             {
@@ -63,13 +63,19 @@ namespace Hamroh.UI.Main.Pages
                 {
                     Width = i == 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(widths[i])
                 });
-                columns[i].FontSize = header ? 11 : 12.5;
+                columns[i].FontSize = header ? 13 : 15;
                 if (i > 0) columns[i].TextAlignment = TextAlignment.Right;
                 if (header) columns[i].SetResourceReference(TextBlock.ForegroundProperty, "SubText");
                 Grid.SetColumn(columns[i], i);
                 row.Children.Add(columns[i]);
             }
-            return row;
+            var frame = new Border
+            {
+                Child = row, CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 6, 0)
+            };
+            if (tinted) frame.SetResourceReference(Border.BackgroundProperty, "RowAlt");
+            return frame;
         }
 
         /// <summary>Samples at most once every 2 seconds.</summary>

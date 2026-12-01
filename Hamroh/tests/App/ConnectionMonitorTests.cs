@@ -122,6 +122,46 @@ namespace Hamroh.Tests
         }
 
         [Test]
+        static void HistoryRemembersWhetherTheDirectionWasGuessed()
+        {
+            using (var temp = new TempFolder())
+            {
+                // Files from earlier versions have no mark: all their directions were guesses
+                string time = "2026-12-01 12:00:00";
+                string old = string.Join("\t", new[] { time, time, "app", "", "1.1.1.1", "443", "out", "" });
+                string reported = string.Join("\t", new[] { time, time, "app", "", "1.1.1.2", "8080", "in+", "" });
+                File.WriteAllText(temp.File("history.txt"), old + "\n" + reported + "\n");
+
+                var history = new ConnectionHistory();
+                ConnectionHistoryFile.Load(temp.File("history.txt"), history);
+                var guess = history.Find("1.1.1.1")[0];
+                Assert.True(!guess.Incoming && guess.DirectionGuessed, "old line");
+                var known = history.Find("1.1.1.2")[0];
+                Assert.True(known.Incoming && !known.DirectionGuessed, "reported line");
+
+                // Seeing the same connection again confirms it, even at the same moment
+                history.Add(new ConnectionRecord
+                {
+                    FirstSeen = Noon, LastSeen = Noon, Program = "app", Address = "1.1.1.1", Port = 443
+                });
+                Assert.True(!guess.DirectionGuessed, "confirmed");
+                // A later guess doesn't take that back
+                history.Add(new ConnectionRecord
+                {
+                    FirstSeen = Noon, LastSeen = Noon.AddMinutes(1), Program = "app", Address = "1.1.1.1", Port = 443,
+                    DirectionGuessed = true
+                });
+                Assert.True(!guess.DirectionGuessed, "stays confirmed");
+
+                Assert.True(ConnectionHistoryFile.Save(temp.File("history.txt"), history), "saved");
+                var loaded = new ConnectionHistory();
+                ConnectionHistoryFile.Load(temp.File("history.txt"), loaded);
+                Assert.True(!loaded.Find("1.1.1.1")[0].DirectionGuessed, "mark kept");
+                Assert.True(loaded.Find("1.1.1.2")[0].Incoming, "direction kept");
+            }
+        }
+
+        [Test]
         static void OnlyProgramsAfterTheFirstLookAreAnnounced()
         {
             var settings = new Settings { NewProgramAlerts = true };

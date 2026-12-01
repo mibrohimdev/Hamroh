@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Media;
 using Hamroh.Core.Configuration;
 using Hamroh.Core.Monitoring;
 using Hamroh.Core.Network;
@@ -50,8 +49,8 @@ namespace Hamroh.UI.Main.Pages
         Ring CountdownRing()
         {
             var ring = new Ring { Thickness = 8 };
-            ring.SetValue(Ring.StrokeProperty, Brushes.White);
-            ring.SetValue(Ring.TrackProperty, new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)));
+            ring.SetResourceReference(Ring.StrokeProperty, "HeroText");
+            ring.SetResourceReference(Ring.TrackProperty, "HeroTrack");
             Find<Border>("HeroRing").Child = ring;
             return ring;
         }
@@ -74,7 +73,7 @@ namespace Hamroh.UI.Main.Pages
         {
             RenderCountdown(state);
             RenderFast(state.Now, state.Fast);
-            tiles.Show(state.Today, state.Status.Current);
+            tiles.Show(state.Today, state.Status.Current, state.Status.Next);
             RenderPlans(state.Now);
             Find<FrameworkElement>("SystemCards").Visibility =
                 settings.HideHomeSystem ? Visibility.Collapsed : Visibility.Visible;
@@ -105,7 +104,7 @@ namespace Hamroh.UI.Main.Pages
         void RenderCountdown(DashboardState state)
         {
             var status = state.Status;
-            hero.Show(status.Current);
+            hero.Show(status.Current, SystemParameters.HighContrast);
 
             string next = L.Prayer(status.Next);
             Text("DateText").Text = L.CityName(settings.City) + " · " + state.Now.ToString("dd.MM.yyyy") + " · " +

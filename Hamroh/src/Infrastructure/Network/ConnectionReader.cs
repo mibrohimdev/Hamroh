@@ -17,6 +17,20 @@ namespace Hamroh.Infrastructure.Network
         static extern uint GetExtendedTcpTable(IntPtr table, ref int size, bool order, int family, int tableClass, uint reserved);
         [DllImport("iphlpapi.dll")]
         static extern uint GetExtendedUdpTable(IntPtr table, ref int size, bool order, int family, int tableClass, uint reserved);
+        [DllImport("iphlpapi.dll")]
+        static extern uint GetPerTcpConnectionEStats(byte[] row, int type, IntPtr rw, uint rwVersion, uint rwSize,
+            [Out] byte[] ros, uint rosVersion, uint rosSize, IntPtr rod, uint rodVersion, uint rodSize);
+        [DllImport("iphlpapi.dll")]
+        static extern uint GetPerTcp6ConnectionEStats(byte[] row, int type, IntPtr rw, uint rwVersion, uint rwSize,
+            [Out] byte[] ros, uint rosVersion, uint rosSize, IntPtr rod, uint rodVersion, uint rodSize);
+
+        // TCP_ESTATS_TYPE.TcpConnectionEstatsSynOpts. Its TCP_ESTATS_SYN_OPTS_ROS_v0 starts with
+        // ActiveOpen, which is true if this computer opened the connection. Windows keeps it for
+        // every connection, so nothing has to be switched on and no rights are needed
+        const int SynOptions = 0;
+        const int SynOptionsSize = 12;
+        // Row sizes of the MIB_TCPROW and MIB_TCP6ROW structures that identify a connection
+        const int Tcp4KeySize = 20, Tcp6KeySize = 52;
 
         const int IPv4 = 2, IPv6 = 23;
         const int TcpOwnerPidAll = 5, UdpOwnerPid = 1;
@@ -79,19 +93,55 @@ namespace Hamroh.Infrastructure.Network
         static Connection Tcp4(byte[] t, int at)
         {
             var state = (ConnectionState)BitConverter.ToInt32(t, at);
-            return Tcp(state,
+            var connection = Tcp(state,
                 Address(t, at + 4, 4), Port(t, at + 8),
                 Address(t, at + 12, 4), Port(t, at + 16),
                 BitConverter.ToInt32(t, at + 20));
+            if (HasDirection(state))
+            {
+                // MIB_TCPROW is the start of the table row
+                var key = new byte[Tcp4KeySize];
+                Array.Copy(t, at, key, 0, key.Length);
+                var answer = new byte[SynOptionsSize];
+                uint result = GetPerTcpConnectionEStats(key, SynOptions, IntPtr.Zero, 0, 0,
+                    answer, 0, SynOptionsSize, IntPtr.Zero, 0, 0);
+                connection.ReportedDirection = Direction(result, answer);
+            }
+            return connection;
         }
 
         static Connection Tcp6(byte[] t, int at)
         {
             var state = (ConnectionState)BitConverter.ToInt32(t, at + 48);
-            return Tcp(state,
+            var connection = Tcp(state,
                 Address(t, at, 16), Port(t, at + 20),
                 Address(t, at + 24, 16), Port(t, at + 44),
                 BitConverter.ToInt32(t, at + 52));
+            if (HasDirection(state))
+            {
+                // MIB_TCP6ROW is the state followed by both ends, which start the table row
+                var key = new byte[Tcp6KeySize];
+                Array.Copy(t, at + 48, key, 0, 4);
+                Array.Copy(t, at, key, 4, 48);
+                var answer = new byte[SynOptionsSize];
+                uint result = GetPerTcp6ConnectionEStats(key, SynOptions, IntPtr.Zero, 0, 0,
+                    answer, 0, SynOptionsSize, IntPtr.Zero, 0, 0);
+                connection.ReportedDirection = Direction(result, answer);
+            }
+            return connection;
+        }
+
+        /// <summary>A listening port has no direction; Windows can't answer for a finished connection.</summary>
+        static bool HasDirection(ConnectionState state)
+        {
+            return state != ConnectionState.Listening && state != ConnectionState.TimeWait;
+        }
+
+        /// <summary>The call fails if the connection closed after the table was read.</summary>
+        static ConnectionDirection Direction(uint result, byte[] answer)
+        {
+            if (result != Success) return ConnectionDirection.None;
+            return answer[0] != 0 ? ConnectionDirection.Outgoing : ConnectionDirection.Incoming;
         }
 
         static Connection Tcp(ConnectionState state, IPAddress local, int localPort, IPAddress remote, int remotePort, int pid)

@@ -51,7 +51,7 @@ It was previously called Namoz Monitor; see [Upgrading from Namoz Monitor](#upgr
 - The home page shows today's unfinished and upcoming reminders (the first three), the number of
   open tasks and a **+ Eslatma** button. A `!` marks an unfinished reminder.
 - When a data limit is set, the internet card shows how much of it is used, with a `!` from 80%.
-- Under **Sozlama → Umumiy** you can hide the Prayer, Plans, Network and System pages and the
+- Under **Sozlamalar → Umumiy** you can hide the Prayer, Plans, Network and System pages and the
   home page's plan and system cards. Hidden sections keep working in the background.
 
 ### Timetables
@@ -126,11 +126,11 @@ The **Tarmoq** (Network) page has five tabs:
   the used and remaining amount, the days left and, from the third day of a period, a forecast.
   Downloads and uploads both count. 1 GB is 1024 MB.
 - **Ulanishlar** (Connections): which programs are connected where. It lists the program, the
-  remote address and port, the TCP state, a guessed direction, the domain name when Windows
-  knows it (otherwise the program's path), and when the connection was first seen. Filter it by
-  internet, local, open ports or all, search it, pause it, copy an address or open the
-  program's folder. No administrator rights are needed. The list is read every 2 seconds, only
-  while the tab is open, and it isn't saved.
+  remote address and port, the TCP state, the direction (incoming or outgoing, as Windows
+  reports it), the domain name when Windows knows it (otherwise the program's path), and when
+  the connection was first seen. Filter it by internet, local, open ports or all, search it,
+  pause it, copy an address or open the program's folder. No administrator rights are needed.
+  The list is read every 2 seconds, only while the tab is open, and it isn't saved.
 - **Tarix** (History): two switches, both **off by default**.
   - Saving the history of internet connections for 7 or 30 days. There is one entry per day for
     each program and address, with the first and last time it was seen. Incoming connections are
@@ -145,7 +145,10 @@ The **Tarmoq** (Network) page has five tabs:
   program isn't reported as new. It is only a label based on the file path: it allows nothing,
   and a file replaced at the same path keeps it.
 - **Bloklanganlar** (Blocked): the addresses and programs you blocked, with **Blokdan
-  chiqarish** (Unblock) and **Hammasini ochish** (Unblock all). Each shows when it was added. See [Blocking](#blocking).
+  chiqarish** (Unblock) and **Hammasini ochish** (Unblock all). Each shows when it was added
+  and what the connection history knows about it: the programs, ports, domain and times, and
+  whether a connection was still listed after the block. That doesn't mean data got through.
+  The content and amount of the data aren't recorded. See [Blocking](#blocking).
 - A notification at 80% and 100% of the plan, once per period. You can turn it off.
 
 Traffic from before Hamroh started counting, or while it wasn't running, is missing from these
@@ -153,7 +156,8 @@ numbers, so keep a margin below your provider's limit.
 
 ### Windows integration
 
-- Light and dark mode and the system accent color. Windows build 22621 or newer also gets
+- Light and dark mode, the system accent color and Windows high contrast themes. Text in the
+  accent color is lightened or darkened when needed to stay readable. Windows build 22621 or newer also gets
   the Mica backdrop.
 - Notifications appear as the app's own banner in the bottom-right corner, with the full text, and
   are also kept in the Windows notification center. Prayer notifications and reminders stay on
@@ -235,7 +239,7 @@ Once Hamroh works, you can delete the old app files and the `%APPDATA%\NamozMoni
 
 Closing the window **doesn't quit** the app. It keeps running in the background.
 The window has six pages: **Asosiy** (Home), **Namoz** (Prayer), **Rejalar** (Plans),
-**Tarmoq** (Network), **Tizim** (System) and **Sozlama** (Settings).
+**Tarmoq** (Network), **Tizim** (System) and **Sozlamalar** (Settings).
 
 | Action | How to do it |
 |---|---|
@@ -405,7 +409,10 @@ auto-start path.
   missed. With a VPN or proxy you may see its address instead of the real destination.
 - A domain name is shown only if it is in the Windows DNS cache. Programs with their own DNS
   resolver don't appear there, and one address can serve many domains.
-- The direction of a connection is a guess based on the program's listening ports.
+- If Windows can't report a connection's direction, for example because it closed while the
+  list was being read, the direction is guessed from the program's listening ports and marked
+  as a guess. History saved by an earlier version keeps that mark until the same connection is
+  seen again on the same day.
 - The user interface isn't available in English.
 
 ## Troubleshooting

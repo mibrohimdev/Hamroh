@@ -78,6 +78,79 @@ namespace Hamroh.Tests
         }
 
         [Test]
+        static void TrackerPrefersTheReportedDirection()
+        {
+            var tracker = new ConnectionTracker();
+            var start = new DateTime(2026, 12, 1, 10, 0, 0);
+            // A program that also connects out from the port it listens on
+            var own = Tcp(ConnectionState.Established, 8080, "8.8.8.8");
+            own.ReportedDirection = ConnectionDirection.Outgoing;
+            var first = tracker.Update(new List<Connection>
+            {
+                Tcp(ConnectionState.Listening, 8080, null),
+                own,
+                Tcp(ConnectionState.SynSent, 50000, "8.8.4.4"),
+                Tcp(ConnectionState.Established, 50001, "1.1.1.1")
+            }, start);
+            Assert.Equal(ConnectionDirection.Outgoing, first[1].Direction);
+            Assert.True(!first[1].DirectionGuessed, "reported");
+            Assert.True(!first[2].DirectionGuessed, "SynSent");
+            Assert.True(first[3].DirectionGuessed, "no answer");
+
+            // A late answer replaces the guess, and stays when Windows stops answering
+            var answered = Tcp(ConnectionState.Established, 50001, "1.1.1.1");
+            answered.ReportedDirection = ConnectionDirection.Incoming;
+            var second = tracker.Update(new List<Connection> { answered }, start.AddSeconds(2));
+            Assert.Equal(ConnectionDirection.Incoming, second[0].Direction);
+            Assert.True(!second[0].DirectionGuessed, "late answer");
+
+            var third = tracker.Update(new List<Connection>
+            {
+                Tcp(ConnectionState.TimeWait, 50001, "1.1.1.1")
+            }, start.AddSeconds(4));
+            Assert.Equal(ConnectionDirection.Incoming, third[0].Direction);
+            Assert.True(!third[0].DirectionGuessed, "kept");
+        }
+
+        /// <summary>The accepted side stays incoming after the program stops listening.</summary>
+        [Test]
+        static void RealConnectionsReportTheirDirection()
+        {
+            RealDirection(IPAddress.Loopback);
+            if (Socket.OSSupportsIPv6) RealDirection(IPAddress.IPv6Loopback);
+        }
+
+        static void RealDirection(IPAddress address)
+        {
+            var listener = new TcpListener(address, 0);
+            listener.Start();
+            try
+            {
+                int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+                using (var client = new TcpClient(address.AddressFamily))
+                {
+                    client.Connect(address, port);
+                    using (listener.AcceptTcpClient())
+                    {
+                        listener.Stop();
+                        var all = ConnectionReader.Read();
+                        var opened = all.Find(c => c.State == ConnectionState.Established && c.RemotePort == port &&
+                            address.Equals(c.RemoteAddress));
+                        var accepted = all.Find(c => c.State == ConnectionState.Established && c.LocalPort == port &&
+                            address.Equals(c.RemoteAddress));
+                        Assert.True(opened != null && accepted != null, "connection " + address);
+                        Assert.Equal(ConnectionDirection.Outgoing, opened.ReportedDirection, "client " + address);
+                        Assert.Equal(ConnectionDirection.Incoming, accepted.ReportedDirection, "server " + address);
+                    }
+                }
+            }
+            finally
+            {
+                listener.Stop();
+            }
+        }
+
+        [Test]
         static void ViewsFilterByScopeAndState()
         {
             var internet = Tcp(ConnectionState.Established, 1, "8.8.8.8");

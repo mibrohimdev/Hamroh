@@ -56,7 +56,7 @@ namespace Hamroh.UI.Main.Pages
             historyTab.Checked += delegate { records.Show(); };
             var actions = new BlockActions(Root);
             connections = new ConnectionList(Root, actions, trusted);
-            blocked = new BlockedList(Root, actions);
+            blocked = new BlockedList(Root, actions, connectionHistory);
             Find<RadioButton>("TabBlocked").Checked += delegate { blocked.Reload(); };
             connectionsTab = Find<RadioButton>("TabConnections");
             // The list is filled right away, not at the next tick
