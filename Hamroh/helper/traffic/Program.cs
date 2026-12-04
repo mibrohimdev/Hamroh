@@ -9,7 +9,7 @@ using Hamroh.Infrastructure.Network;
 
 [assembly: AssemblyTitle("Hamroh Traffic Helper")]
 [assembly: AssemblyProduct("Hamroh")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 
 namespace Hamroh.TrafficHelper
 {

@@ -566,3 +566,7 @@ flowchart TD
 
 Run the tests before submitting a change. If you change the prayer time calculation, state which
 source and dates you compared the results against.
+
+## License
+
+Hamroh is released under the [MIT License](LICENSE).
