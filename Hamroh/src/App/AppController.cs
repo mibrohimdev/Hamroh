@@ -11,6 +11,7 @@ using Hamroh.Core.Reminders;
 using Hamroh.Core.Ramadan;
 using Hamroh.Infrastructure.Audio;
 using Hamroh.Infrastructure.Monitoring;
+using Hamroh.Infrastructure.Network;
 using Hamroh.Infrastructure.Storage;
 using Hamroh.Localization;
 using Hamroh.UI.Main;
@@ -32,6 +33,7 @@ namespace Hamroh.App
         readonly TrafficLog traffic = new TrafficLog(AppPaths.Traffic);
         readonly ConnectionHistory connectionHistory = new ConnectionHistory();
         readonly ConnectionMonitor connections;
+        readonly TrafficCounter trafficCounter = new TrafficCounter();
         readonly Planner planner = new Planner();
         readonly TrustedPrograms trusted = new TrustedPrograms();
         readonly TrustedProgramsFile trustedFile = new TrustedProgramsFile(AppPaths.TrustedPrograms);
@@ -60,14 +62,14 @@ namespace Hamroh.App
             scheduler = new PrayerScheduler(Settings);
             plannerFile.Load(planner);
             trustedFile.Load(trusted);
-            view = new MainView(store, traffic, connectionHistory, planner, scheduler.TimesFor, trusted);
+            view = new MainView(store, traffic, connectionHistory, planner, scheduler.TimesFor, trusted, trafficCounter);
             tray = new TrayIcon(ShowWindow, ToggleWidget, azan.Stop, Exit);
             widget = new WidgetHost(store, azan, OpenFromWidget, ShowWindow, ToggleWidget, Exit);
             notifier = new Notifier(ShowWindow);
             announcer = new PrayerAnnouncer(Settings, scheduler, notifier, azan);
             reminders = new ReminderAnnouncer(planner, notifier, scheduler.TimesFor, () => DateTime.Now);
             connections = new ConnectionMonitor(Settings, notifier, connectionHistory,
-                AppPaths.ConnectionHistory, AppPaths.KnownPrograms, trusted);
+                AppPaths.ConnectionHistory, AppPaths.KnownPrograms, trusted, trafficCounter);
 
             WireView();
             WireAzan();

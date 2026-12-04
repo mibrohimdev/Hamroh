@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using Hamroh.Core.Monitoring;
 using Hamroh.Core.Network;
 using Hamroh.Infrastructure.Monitoring;
+using Hamroh.Infrastructure.Network;
 using Hamroh.Infrastructure.Storage;
 using Hamroh.Localization;
 using Hamroh.UI.Charts;
@@ -31,7 +32,8 @@ namespace Hamroh.UI.Main.Pages
         int selectedRange;
 
         public NetworkPage(SettingsStore store, TrafficLog traffic, UsageHistory history,
-            ConnectionHistory connectionHistory, TrustedPrograms trusted, UiEvents events)
+            ConnectionHistory connectionHistory, TrustedPrograms trusted, TrafficCounter counter,
+            UiEvents events)
             : base("NetworkPage.xaml", "NavNetwork")
         {
             this.store = store;
@@ -51,7 +53,7 @@ namespace Hamroh.UI.Main.Pages
             var context = new SettingsContext { Store = store, Root = Root, Events = events };
             limit = new LimitSection(context);
             historySettings = new HistorySection(context);
-            records = new HistoryList(Root, connectionHistory);
+            records = new HistoryList(Root, connectionHistory, counter, store.Settings);
             historyTab = Find<RadioButton>("TabHistory");
             historyTab.Checked += delegate { records.Show(); };
             var actions = new BlockActions(Root);

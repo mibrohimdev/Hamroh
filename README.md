@@ -300,11 +300,27 @@ New-Item -ItemType Directory -Force "$env:ProgramFiles\Hamroh"
 ```
 
 ```powershell
-Copy-Item .\Hamroh\dist\Hamroh.exe, .\Hamroh\dist\Hamroh.exe.config, .\Hamroh\dist\Hamroh.Firewall.exe "$env:ProgramFiles\Hamroh"
+Copy-Item .\Hamroh\dist\Hamroh.exe, .\Hamroh\dist\Hamroh.exe.config, .\Hamroh\dist\Hamroh.Firewall.exe, .\Hamroh\dist\Hamroh.Traffic.exe "$env:ProgramFiles\Hamroh"
 ```
 
 Then start `Hamroh.exe` from there as usual (not as administrator). It updates the auto-start
 path. Repeat the copy after each new build.
+
+Hamroh.Traffic.exe is the second elevated helper; see **Counting bytes**. The warning above
+applies to it too.
+
+## Counting bytes
+
+On the **Tarix** (History) tab, **Hajmni sanash** (Count bytes) counts the data each internet TCP
+connection sends and receives. It needs the history to be on. Windows asks for administrator
+rights, and `Hamroh.Traffic.exe` runs until you stop counting or quit Hamroh. Counting never
+starts by itself.
+
+- Only sizes are recorded, never contents.
+- UDP (such as QUIC in browsers) is not counted. Connections shorter than a few seconds and the
+  last bytes before a connection closes can be missed, so treat the numbers as a lower bound.
+- Bytes from before counting started are not included.
+- The helper only writes counts to a pipe that Hamroh reads; it takes no commands.
 
 ## Prayer time accuracy
 
@@ -350,7 +366,7 @@ Windows DNS cache; the app doesn't send DNS queries to find them. It never reads
 of network traffic.
 
 Blocks are kept only as Windows Firewall rules; the app saves no list of its own. Adding and
-removing them is the only thing that needs administrator rights.
+removing them needs administrator rights, and so does counting bytes.
 
 Files are stored in `%APPDATA%\Hamroh`:
 
@@ -360,7 +376,7 @@ Files are stored in `%APPDATA%\Hamroh`:
 | `planner.txt` | Your reminders and tasks. If it can't be read at startup, it isn't overwritten, and changes made in that session aren't saved |
 | `trusted.txt` | Paths of the programs you marked as trusted |
 | `traffic.txt` | Daily traffic. Entries older than 400 days are dropped when the file is saved |
-| `connections.txt` | Connection history: programs, their paths, internet addresses, ports, domain names and times. Only if you turn the history on |
+| `connections.txt` | Connection history: programs, their paths, internet addresses, ports, domain names, times and counted bytes. Only if you turn the history on |
 | `programs.txt` | Paths of the programs that have connected to the internet. Only if you turn the new-program alert on |
 | `error.log` | Unhandled UI errors. Once it exceeds 256 KB, the next error starts a new log |
 
@@ -408,7 +424,8 @@ auto-start path.
   (such as QUIC in browsers), and a connection that opens and closes between two reads is
   missed. With a VPN or proxy you may see its address instead of the real destination.
 - A domain name is shown only if it is in the Windows DNS cache. Programs with their own DNS
-  resolver don't appear there, and one address can serve many domains.
+  resolver don't appear there, and one address can serve many domains. The history reads the
+  cache every minute and as soon as a new internet address appears.
 - If Windows can't report a connection's direction, for example because it closed while the
   list was being read, the direction is guessed from the program's listening ports and marked
   as a guess. History saved by an earlier version keeps that mark until the same connection is
@@ -525,7 +542,7 @@ flowchart TD
 | `Core\Reminders` | Reminders, their schedule, and tasks |
 | `Core\Network` | Traffic periods, the data plan period, its status and alerts; the connection model, tracking, filters, history and known programs |
 | `Infrastructure\Network` | TCP and UDP tables, program names and paths, the DNS cache, Windows Firewall and starting the helper |
-| `..\helper` | `Hamroh.Firewall.exe`, the elevated helper. `build.ps1` compiles it from `helper` and the few `src` files it lists; it may use `Core` and `Infrastructure` |
+| `..\helper` | `Hamroh.Firewall.exe` and, in `traffic`, `Hamroh.Traffic.exe`, the elevated helpers. `build.ps1` compiles them from `helper` and the few `src` files it lists; it may use `Core` and `Infrastructure` |
 | `Core\Configuration`, `Core\Monitoring`, `Core\Notifications` | Settings data; load alerts, graph history and formatting; notification model and interfaces |
 | `Infrastructure\Storage` | File paths, settings and traffic files, safe file writes |
 | `Infrastructure\Monitoring` | CPU, RAM, network and processes |

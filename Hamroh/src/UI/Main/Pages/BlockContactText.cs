@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Hamroh.Core.Monitoring;
 using Hamroh.Core.Network;
 using Hamroh.Localization;
 
@@ -27,6 +28,11 @@ namespace Hamroh.UI.Main.Pages
             return string.Join("\n", lines);
         }
 
+        public static string Bytes(long sent, long received)
+        {
+            return "↑ " + ByteFormat.Size(sent) + "  ↓ " + ByteFormat.Size(received);
+        }
+
         static string Line(Block block, BlockContact c)
         {
             var parts = new List<string> { c.Program };
@@ -39,6 +45,7 @@ namespace Hamroh.UI.Main.Pages
                     string.Join(", ", c.Ports.ConvertAll(p => p.ToString(CultureInfo.InvariantCulture)))));
             if (c.Outgoing) parts.Add(L.T("DirectionOutgoing"));
             if (c.Incoming) parts.Add(L.T("DirectionIncoming"));
+            if (c.BytesSent > 0 || c.BytesReceived > 0) parts.Add(Bytes(c.BytesSent, c.BytesReceived));
             parts.Add(ReminderText.DayAndTime(c.FirstSeen) + " – " + ReminderText.DayAndTime(c.LastSeen));
             return string.Join(" · ", parts);
         }

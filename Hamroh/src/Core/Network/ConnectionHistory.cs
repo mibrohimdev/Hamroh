@@ -39,6 +39,16 @@ namespace Hamroh.Core.Network
             Version++;
         }
 
+        /// <summary>Adds counted bytes to a record. Ignored if there is no such record.</summary>
+        public void AddBytes(string key, long sent, long received)
+        {
+            ConnectionRecord record;
+            if (!records.TryGetValue(key, out record)) return;
+            record.BytesSent += sent;
+            record.BytesReceived += received;
+            Version++;
+        }
+
         /// <summary>Forgets the days before the last "days" days, today included.</summary>
         public void Prune(DateTime today, int days)
         {

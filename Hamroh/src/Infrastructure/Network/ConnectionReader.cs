@@ -106,6 +106,7 @@ namespace Hamroh.Infrastructure.Network
                 uint result = GetPerTcpConnectionEStats(key, SynOptions, IntPtr.Zero, 0, 0,
                     answer, 0, SynOptionsSize, IntPtr.Zero, 0, 0);
                 connection.ReportedDirection = Direction(result, answer);
+                connection.WindowsRow = key;
             }
             return connection;
         }
@@ -127,6 +128,7 @@ namespace Hamroh.Infrastructure.Network
                 uint result = GetPerTcp6ConnectionEStats(key, SynOptions, IntPtr.Zero, 0, 0,
                     answer, 0, SynOptionsSize, IntPtr.Zero, 0, 0);
                 connection.ReportedDirection = Direction(result, answer);
+                connection.WindowsRow = key;
             }
             return connection;
         }

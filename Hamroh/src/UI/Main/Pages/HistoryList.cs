@@ -4,7 +4,9 @@ using System.Globalization;
 using System.Net;
 using System.Windows;
 using System.Windows.Controls;
+using Hamroh.Core.Configuration;
 using Hamroh.Core.Network;
+using Hamroh.Infrastructure.Network;
 using Hamroh.Localization;
 
 namespace Hamroh.UI.Main.Pages
@@ -20,12 +22,26 @@ namespace Hamroh.UI.Main.Pages
         readonly ListBox list;
         readonly TextBox search;
         readonly TextBlock status;
-        readonly Button clear;
+        readonly Button clear, count;
+        readonly TextBlock countNote;
+        readonly TrafficCounter counter;
+        readonly Settings settings;
         int shownVersion = -1;
         DateTime lastShown = DateTime.MinValue;
 
-        public HistoryList(FrameworkElement root, ConnectionHistory history)
+        public HistoryList(FrameworkElement root, ConnectionHistory history, TrafficCounter counter,
+            Settings settings)
         {
+            this.counter = counter;
+            this.settings = settings;
+            count = (Button)root.FindName("CountBytesButton");
+            countNote = (TextBlock)root.FindName("CountBytesNote");
+            count.Click += delegate
+            {
+                if (counter.Active) counter.Stop();
+                else counter.Start();
+                ShowCounter();
+            };
             this.history = history;
             list = (ListBox)root.FindName("HistoryRows");
             search = (TextBox)root.FindName("HistorySearch");
@@ -50,13 +66,22 @@ namespace Hamroh.UI.Main.Pages
         /// <summary>Called every second while the tab is on screen.</summary>
         public void Refresh(DateTime now)
         {
+            ShowCounter();
             if (history.Version == shownVersion) return;
             if (list.Items.Count > 0 && Math.Abs((now - lastShown).TotalSeconds) < RefreshSeconds) return;
             Show();
         }
 
+        void ShowCounter()
+        {
+            count.Content = L.T(counter.Active ? "StopCounting" : "StartCounting");
+            count.IsEnabled = counter.Active || settings.ConnectionHistory;
+            countNote.Text = L.T(counter.Active ? "CountingOn" : "CountingOff");
+        }
+
         public void Show()
         {
+            ShowCounter();
             shownVersion = history.Version;
             lastShown = DateTime.Now;
             List<ConnectionRecord> found = history.Find(search.Text.Trim());
@@ -80,6 +105,8 @@ namespace Hamroh.UI.Main.Pages
             string detail = r.Incoming
                 ? L.T("DirectionIncoming" + guess) + " · " + L.F("LocalPort", r.Port)
                 : L.T("DirectionOutgoing" + guess);
+            if (r.BytesSent > 0 || r.BytesReceived > 0)
+                detail += " · " + BlockContactText.Bytes(r.BytesSent, r.BytesReceived);
             string from = r.Domain.Length > 0 ? r.Domain : r.Path;
             if (from.Length > 0) detail += " · " + from;
             return new HistoryRow(r.Program, where, time, detail);

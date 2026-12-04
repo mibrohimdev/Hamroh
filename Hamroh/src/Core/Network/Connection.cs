@@ -18,6 +18,8 @@ namespace Hamroh.Core.Network
         /// when Windows gave no answer.
         /// </summary>
         public ConnectionDirection ReportedDirection;
+        /// <summary>The bytes Windows identifies a TCP connection with; null without a direction.</summary>
+        public byte[] WindowsRow;
 
         /// <summary>Waiting for others to connect or send.</summary>
         public bool IsOpenPort { get { return Udp || State == ConnectionState.Listening; } }

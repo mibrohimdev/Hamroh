@@ -162,6 +162,10 @@
             <DockPanel>
                 <TextBox x:Name="HistorySearch" DockPanel.Dock="Top" Width="Auto" Margin="0,0,0,8" Tag="{DynamicResource L.SearchHint}"
                          AutomationProperties.Name="{DynamicResource L.SearchHint}"/>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button x:Name="CountBytesButton" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="CountBytesNote" Style="{DynamicResource Caption}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                     <Button x:Name="ClearHistoryButton" DockPanel.Dock="Right" Style="{DynamicResource DangerButton}" Content="{DynamicResource L.ClearHistory}"/>
                     <TextBlock x:Name="HistoryStatus" VerticalAlignment="Center" TextWrapping="Wrap"/>

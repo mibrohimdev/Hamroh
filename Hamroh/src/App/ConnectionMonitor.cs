@@ -32,7 +32,12 @@ namespace Hamroh.App
         readonly KnownPrograms known = new KnownPrograms();
         readonly string historyPath, programsPath;
         readonly ConnectionTracker tracker = new ConnectionTracker();
+        readonly TrafficCounter counter;
+        // Byte counter key to history key, for the connections of the previous look
+        Dictionary<string, string> counted = new Dictionary<string, string>();
         readonly Dictionary<IPAddress, string> names = new Dictionary<IPAddress, string>();
+        // Addresses that were already there when the DNS cache was read
+        readonly HashSet<IPAddress> lookedUp = new HashSet<IPAddress>();
         readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
 
         DateTime lastRead = DateTime.MinValue, lastDns = DateTime.MinValue, lastSave = DateTime.MinValue;
@@ -40,12 +45,14 @@ namespace Hamroh.App
         bool reading;
 
         public ConnectionMonitor(Settings settings, INotifier notifier, ConnectionHistory history,
-            string historyPath, string programsPath, TrustedPrograms trusted = null)
+            string historyPath, string programsPath, TrustedPrograms trusted = null,
+            TrafficCounter counter = null)
         {
             this.settings = settings;
             this.notifier = notifier;
             this.history = history;
             this.trusted = trusted ?? new TrustedPrograms();
+            this.counter = counter ?? new TrafficCounter();
             this.historyPath = historyPath;
             this.programsPath = programsPath;
             ConnectionHistoryFile.Load(historyPath, history);
@@ -66,17 +73,21 @@ namespace Hamroh.App
                 lastSave = now;
             }
 
+            // Bytes are stored in the history, so there is nothing to count without it
+            if (!settings.ConnectionHistory) counter.Stop();
             if (!settings.ConnectionHistory && !settings.NewProgramAlerts) return;
             if (reading || Math.Abs((now - lastRead).TotalSeconds) < IntervalSeconds) return;
             lastRead = now;
             bool readDns = Math.Abs((now - lastDns).TotalSeconds) >= DnsSeconds;
             if (readDns) lastDns = now;
+            // A copy for the background thread
+            var seen = new HashSet<IPAddress>(lookedUp);
 
             reading = true;
             ThreadPool.QueueUserWorkItem(delegate
             {
                 NetworkSnapshot snapshot = null;
-                try { snapshot = NetworkSnapshot.Read(readDns); }
+                try { snapshot = NetworkSnapshot.Read(readDns, seen); }
                 // An unhandled error on this thread would end the app
                 catch (Exception ex) { ErrorLog.Write(ex); }
                 dispatcher.BeginInvoke(new Action(() =>
@@ -90,9 +101,14 @@ namespace Hamroh.App
         public void Apply(NetworkSnapshot snapshot, DateTime now)
         {
             if (snapshot.Names != null)
+            {
                 foreach (var pair in snapshot.Names) names[pair.Key] = pair.Value;
+                foreach (var c in snapshot.Connections)
+                    if (c.RemoteAddress != null) lookedUp.Add(c.RemoteAddress);
+            }
 
             var connected = new List<string>();
+            var current = new Dictionary<string, string>();
             foreach (var item in tracker.Update(snapshot.Connections, now))
             {
                 var c = item.Connection;
@@ -101,8 +117,16 @@ namespace Hamroh.App
                 ProgramInfo program;
                 snapshot.Programs.TryGetValue(c.ProcessId, out program);
                 connected.Add(program.Path);
-                if (settings.ConnectionHistory) history.Add(Record(item, program, now));
+                if (!settings.ConnectionHistory) continue;
+                var record = Record(item, program, now);
+                history.Add(record);
+                current[ByteCounts.Key(c)] = record.Key;
+                AddBytes(ByteCounts.Key(c), record.Key);
             }
+            // The last bytes of a connection arrive after it has closed
+            foreach (var pair in counted)
+                if (!current.ContainsKey(pair.Key)) AddBytes(pair.Key, pair.Value);
+            counted = current;
 
             // Nothing is learned while the alerts are off. Only the very first look is silent: after
             // turning them on again, programs that appeared in the meantime are reported
@@ -111,6 +135,12 @@ namespace Hamroh.App
             added.RemoveAll(trusted.Contains);
             Announce(added);
             KnownProgramsFile.Save(programsPath, known);
+        }
+
+        void AddBytes(string connection, string record)
+        {
+            long sent, received;
+            if (counter.Counts.Take(connection, out sent, out received)) history.AddBytes(record, sent, received);
         }
 
         ConnectionRecord Record(TrackedConnection item, ProgramInfo program, DateTime now)

@@ -11,6 +11,8 @@ namespace Hamroh.Infrastructure.Storage
     {
         const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
         const int Fields = 8;
+        // Lines of connections with counted bytes have two more fields: sent and received
+        const int FieldsWithBytes = 10;
         // A direction that Windows reported has this mark. Without it the direction is a guess,
         // as in every file saved before Windows was asked
         const string Reported = "+";
@@ -26,13 +28,17 @@ namespace Hamroh.Infrastructure.Storage
                     var parts = line.Split('\t');
                     DateTime first, last;
                     int port;
-                    if (parts.Length != Fields || !Time(parts[0], out first) || !Time(parts[1], out last) ||
+                    long sent = 0, received = 0;
+                    if ((parts.Length != Fields && parts.Length != FieldsWithBytes) || !Time(parts[0], out first) || !Time(parts[1], out last) ||
                         !int.TryParse(parts[5], out port)) continue;
+                    if (parts.Length == FieldsWithBytes &&
+                        (!long.TryParse(parts[8], out sent) || !long.TryParse(parts[9], out received))) continue;
                     history.Add(new ConnectionRecord
                     {
                         FirstSeen = first, LastSeen = last, Program = parts[2], Path = parts[3],
                         Address = parts[4], Port = port, Incoming = parts[6].TrimEnd(Reported[0]) == "in",
-                        DirectionGuessed = !parts[6].EndsWith(Reported, StringComparison.Ordinal), Domain = parts[7]
+                        DirectionGuessed = !parts[6].EndsWith(Reported, StringComparison.Ordinal), Domain = parts[7],
+                        BytesSent = sent, BytesReceived = received
                     });
                 }
             }
@@ -53,12 +59,18 @@ namespace Hamroh.Infrastructure.Storage
                 }
                 var text = new StringBuilder();
                 foreach (var r in history.Find(null))
-                    text.AppendLine(string.Join("\t", new[]
+                {
+                    text.Append(string.Join("\t", new[]
                     {
                         Time(r.FirstSeen), Time(r.LastSeen), Clean(r.Program), Clean(r.Path), Clean(r.Address),
                         r.Port.ToString(CultureInfo.InvariantCulture),
                         (r.Incoming ? "in" : "out") + (r.DirectionGuessed ? "" : Reported), Clean(r.Domain)
                     }));
+                    if (r.BytesSent > 0 || r.BytesReceived > 0)
+                        text.Append("\t" + r.BytesSent.ToString(CultureInfo.InvariantCulture) +
+                                    "\t" + r.BytesReceived.ToString(CultureInfo.InvariantCulture));
+                    text.AppendLine();
+                }
                 SafeFile.WriteAllText(path, text.ToString());
                 return true;
             }

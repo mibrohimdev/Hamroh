@@ -21,4 +21,14 @@ $helper = @(
 $helperRefs = @("$fx\System.dll", "$fx\System.Core.dll", "$fx\Microsoft.CSharp.dll") | ForEach-Object { "/reference:$_" }
 & $csc /nologo /platform:x64 /utf8output /codepage:65001 /target:winexe /optimize+ $helperRefs "/out:$out\Hamroh.Firewall.exe" "/win32manifest:$root\helper\app.manifest" "/win32icon:$root\app.ico" $helper
 if ($LASTEXITCODE -ne 0) { throw "Yordamchi dasturni yig'ishda xatolik" }
+# The traffic helper also runs elevated and is built the same way
+$traffic = @(
+    "$root\helper\traffic\Program.cs",
+    "$root\src\Core\Network\ByteCounts.cs", "$root\src\Core\Network\Connection.cs",
+    "$root\src\Core\Network\ConnectionDirection.cs", "$root\src\Core\Network\ConnectionState.cs",
+    "$root\src\Core\Network\ConnectionView.cs", "$root\src\Core\Network\IpScope.cs",
+    "$root\src\Infrastructure\Network\ConnectionReader.cs", "$root\src\Infrastructure\Network\TcpByteMeter.cs"
+)
+& $csc /nologo /platform:x64 /utf8output /codepage:65001 /target:winexe /optimize+ $helperRefs "/out:$out\Hamroh.Traffic.exe" "/win32manifest:$root\helper\traffic\app.manifest" "/win32icon:$root\app.ico" $traffic
+if ($LASTEXITCODE -ne 0) { throw "Yordamchi dasturni yig'ishda xatolik" }
 Write-Host "Tayyor: $out\Hamroh.exe"

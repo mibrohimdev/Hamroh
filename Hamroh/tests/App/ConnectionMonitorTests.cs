@@ -104,6 +104,43 @@ namespace Hamroh.Tests
         }
 
         [Test]
+        static void OnlyNewInternetAddressesAskForTheDnsCache()
+        {
+            var connections = Snapshot(1, "93.184.216.34", 2, "192.168.1.9").Connections;
+            var seen = new HashSet<IPAddress>();
+            Assert.True(NetworkSnapshot.HasNewAddress(connections, seen), "new address");
+            seen.Add(IPAddress.Parse("93.184.216.34"));
+            Assert.True(!NetworkSnapshot.HasNewAddress(connections, seen), "seen or local");
+        }
+
+        [Test]
+        static void CountedBytesReachTheRecordAndTheFile()
+        {
+            using (var temp = new TempFolder())
+            {
+                var counter = new TrafficCounter();
+                var history = new ConnectionHistory();
+                var monitor = new ConnectionMonitor(new Settings { ConnectionHistory = true }, new Shown(), history,
+                    temp.File("history.txt"), temp.File("programs.txt"), null, counter);
+                var snapshot = Snapshot(1, "93.184.216.34");
+                var c = snapshot.Connections[0];
+                Assert.True(counter.Counts.Add(ByteCounts.Line(c, 100, 2000)), "line");
+                Assert.True(!counter.Counts.Add("") && !counter.Counts.Add("a|b|c|d|-1|2"), "not a line");
+                monitor.Apply(snapshot, DateTime.Now);
+                // Reported after the connection has closed
+                counter.Counts.Add(ByteCounts.Line(c, 1, 2));
+                monitor.Apply(Snapshot(), DateTime.Now);
+
+                monitor.Save();
+                var loaded = new ConnectionHistory();
+                ConnectionHistoryFile.Load(temp.File("history.txt"), loaded);
+                var record = loaded.Find(null)[0];
+                Assert.Equal(101L, record.BytesSent);
+                Assert.Equal(2002L, record.BytesReceived);
+            }
+        }
+
+        [Test]
         static void OldDaysAreForgottenAndBrokenLinesSkipped()
         {
             var history = new ConnectionHistory();

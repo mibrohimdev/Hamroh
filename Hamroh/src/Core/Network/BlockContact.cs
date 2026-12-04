@@ -5,8 +5,8 @@ using System.Net;
 namespace Hamroh.Core.Network
 {
     /// <summary>
-    /// What the history knows about one program's connections that a block covers. It tells
-    /// that a connection was seen, not what or how much was sent over it.
+    /// What the history knows about one program's connections that a block covers. It never
+    /// tells what was sent; the bytes are only what was counted.
     /// </summary>
     public sealed class BlockContact
     {
@@ -18,6 +18,7 @@ namespace Hamroh.Core.Network
         /// <summary>Empty if no record has one.</summary>
         public string Domain = "";
         public bool Incoming, Outgoing;
+        public long BytesSent, BytesReceived;
 
         /// <summary>
         /// Still in the connection table after the block was added. This doesn't show that data
@@ -48,6 +49,8 @@ namespace Hamroh.Core.Network
                 if (!contact.Ports.Contains(r.Port) && !r.Incoming) contact.Ports.Add(r.Port);
                 if (!contact.Addresses.Contains(r.Address)) contact.Addresses.Add(r.Address);
                 if (contact.Domain.Length == 0) contact.Domain = r.Domain;
+                contact.BytesSent += r.BytesSent;
+                contact.BytesReceived += r.BytesReceived;
                 if (r.Incoming) contact.Incoming = true;
                 else contact.Outgoing = true;
             }

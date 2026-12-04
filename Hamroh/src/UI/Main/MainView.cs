@@ -5,6 +5,7 @@ using System.Windows.Media;
 using Hamroh.Core.Network;
 using Hamroh.Core.Reminders;
 using Hamroh.Infrastructure.Monitoring;
+using Hamroh.Infrastructure.Network;
 using Hamroh.Infrastructure.Storage;
 using Hamroh.Localization;
 using Hamroh.UI.Main.Pages;
@@ -29,7 +30,8 @@ namespace Hamroh.UI.Main
         readonly Pages.Page[] pages;
 
         public MainView(SettingsStore store, TrafficLog traffic, ConnectionHistory connections, Planner planner,
-            Func<DateTime, DateTime[]> prayerTimes, TrustedPrograms trusted)
+            Func<DateTime, DateTime[]> prayerTimes, TrustedPrograms trusted,
+            TrafficCounter counter = null)
         {
             L.Language = store.Settings.Language;
             Window = XamlResources.Load<Window>("MainWindow.xaml");
@@ -41,7 +43,7 @@ namespace Hamroh.UI.Main
                 new HomePage(store.Settings, traffic, history, planner, prayerTimes, Events),
                 new PrayersPage(store.Settings, prayerTimes, Events),
                 plansPage = new PlansPage(planner, prayerTimes),
-                new NetworkPage(store, traffic, history, connections, trusted, Events),
+                new NetworkPage(store, traffic, history, connections, trusted, counter ?? new TrafficCounter(), Events),
                 systemPage = new SystemPage(store.Settings, traffic, history, Events),
                 settingsPage = new SettingsPage(store, Events)
             };

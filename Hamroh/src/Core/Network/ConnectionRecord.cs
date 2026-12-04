@@ -18,6 +18,8 @@ namespace Hamroh.Core.Network
         public bool DirectionGuessed;
         /// <summary>Empty if it was not in the DNS cache.</summary>
         public string Domain = "";
+        /// <summary>Counted TCP data bytes; zero while nothing was counting.</summary>
+        public long BytesSent, BytesReceived;
 
         public string Key
         {
